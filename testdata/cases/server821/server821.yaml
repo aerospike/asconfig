@@ -106,6 +106,7 @@ service:
     max-restore-threads: 64
     node-id: a1
     order-by-jobs-limit: 10
+    order-by-memory-limit: 2147483648
     pidfile: /dummy/file/path1
     smd-compression-level: 3
     smd-compression-mode: zstd
