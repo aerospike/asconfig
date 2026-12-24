@@ -3,7 +3,7 @@ module github.com/aerospike/asconfig
 go 1.26.11
 
 require (
-	github.com/aerospike/aerospike-client-go/v8 v8.9.0
+	github.com/aerospike/aerospike-client-go/v8 v8.11.0
 	github.com/aerospike/aerospike-management-lib v1.12.2-0.20261202174008-18555c54fe0e
 	github.com/aerospike/tools-common-go v0.5.1
 	github.com/bombsimon/logrusr/v4 v4.2.0
