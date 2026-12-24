@@ -63,6 +63,9 @@ FIPS 140-3 mode on (Go Cryptographic Module v1.0.0)
 - use TLS 1.2 and TLS 1.3 with FIPS-approved cipher suites only.
 - log in with `--auth PKI`, or with `--auth EXTERNAL` for LDAP. Internal users can't log in with a password.
   A server in FIPS mode refuses that too.
+- read an encrypted `--tls-keyfile` only if it is PKCS#8, encrypted with AES. To convert another key:
+  `openssl pkcs8 -topk8 -v2 aes-256-cbc -in <key file> -out <new key file>`
+- refuse `--auth EXTERNAL_INSECURE`, and `--tls-protocols` below TLS 1.2.
 
 Build with `make`. A binary built with `go build` or `go install` doesn't have the validated module, and warns about
 that on a host in FIPS mode.
