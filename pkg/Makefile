@@ -74,12 +74,15 @@ deb: prep
 		--vendor $(VENDOR) \
 		--package $(TARGET_DIR)/$(NAME)_$(PKG_VERSION)-$(DEB_ITERATION)_$(DEB_ARCH).deb
 
+# SHA-256 file digests: fpm's default is MD5, and rpm on a host in FIPS mode
+# refuses to install a package with those ("Digest mismatch").
 .PHONY: rpm
 rpm: prep
 	fpm --force \
 		--config-files $(CONFIG_DIR) \
 		--input-type dir \
 		--output-type rpm \
+		--rpm-digest sha256 \
 		--chdir $(BUILD_DIR)/ \
 		--name $(NAME) \
 		--version $(RPM_VERSION) \
