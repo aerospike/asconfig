@@ -46,6 +46,35 @@ make rpm deb tar
 
 The packages will be available in the pkg/ directory.
 
+## FIPS mode
+
+On a Linux host in FIPS mode, where `/proc/sys/crypto/fips_enabled` is `1`, asconfig runs in FIPS 140-3 mode.
+No option turns it on or off. asconfig uses the [Go Cryptographic Module](https://go.dev/doc/security/fips140) v1.0.0,
+CMVP certificate #5247, which is built into the binary. It doesn't use the host's OpenSSL.
+
+`asconfig --version` shows the mode and the module:
+
+```text
+FIPS 140-3 mode on (Go Cryptographic Module v1.0.0)
+```
+
+`generate` and `diff server`, which connect to a server, also log it. In FIPS mode, they:
+
+- use TLS 1.2 and TLS 1.3 with FIPS-approved cipher suites only.
+- log in with `--auth PKI`, or with `--auth EXTERNAL` for LDAP. Internal users can't log in with a password.
+  A server in FIPS mode refuses that too.
+
+Build with `make`. A binary built with `go build` or `go install` doesn't have the validated module, and warns about
+that on a host in FIPS mode.
+
+On Linux, `.github/bin/test/fips_test.sh` tests a build against a server in FIPS mode. It needs docker, but not a host in
+FIPS mode:
+
+```shell
+make
+.github/bin/test/fips_test.sh ubuntu:24.04 "$PWD/bin/asconfig"
+```
+
 ## Testing
 
 Asconfig has unit and integration tests.

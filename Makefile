@@ -7,7 +7,13 @@ ROOT_DIR = $(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
 # the package names. Embedded whole, because SetupRoot splits it: 0.21.4-rc1
 # reports "Version 0.21.4 / Build rc1". Unset (local build): git describe.
 VERSION ?= $(shell git describe --tags --always --abbrev=9)
-GO_ENV_VARS =
+# The Go Cryptographic Module every build links: v1.0.0, CMVP certificate #5247.
+# It has to be a version with a certificate, not one still in validation. FIPS
+# 140-3 mode stays off by default (see the go:debug line in main.go), and turns on
+# only on a Linux host in FIPS mode. `:=`, so that a GOFIPS140 in the environment
+# doesn't change it. build_package.sh and test_execute.bats read it from here.
+GOFIPS140 := v1.0.0
+GO_ENV_VARS = GOFIPS140=$(GOFIPS140)
 INSTALL_DIR = /usr/local/bin
 TESTDATA_DIR = $(ROOT_DIR)/testdata
 COVERAGE_DIR = $(TESTDATA_DIR)/coverage
@@ -18,7 +24,7 @@ BUILD_DIR = $(ROOT_DIR)/bin
 ACONFIG_BIN = $(BUILD_DIR)/$(ASCONFIG)
 
 ifdef GOOS
-GO_ENV_VARS = GOOS=$(GOOS)
+GO_ENV_VARS += GOOS=$(GOOS)
 endif
 
 ifdef GOARCH
@@ -36,6 +42,10 @@ $(ACONFIG_BIN): $(SOURCES)
 	@test -n '$(VERSION)' \
 		|| { echo "ERROR: VERSION is empty -- \`git describe\` failed. Pass VERSION=<version> explicitly, or set \`git config --global --add safe.directory $(ROOT_DIR)\`" >&2; exit 1; }
 	$(GO_ENV_VARS) go build -ldflags="-X 'github.com/aerospike/asconfig/cmd.VERSION=$(VERSION)'" -o $(ACONFIG_BIN) .
+
+.PHONY: print-gofips140
+print-gofips140:
+	@echo $(GOFIPS140)
 
 # Clean up
 .PHONY: clean

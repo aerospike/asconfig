@@ -310,9 +310,9 @@ func diffAgainstServer(
 	// Generate server config using existing generate functionality
 	asCommonConfig := asFlags.NewAerospikeConfig()
 
-	asPolicy, err := asCommonConfig.NewClientPolicy()
+	asPolicy, err := newClientPolicy(asCommonConfig)
 	if err != nil {
-		return fmt.Errorf("%w: %w", errUnableToCreateClientPolicy, err)
+		return err
 	}
 
 	logger.Debugf("Retrieving Aerospike configuration from server")

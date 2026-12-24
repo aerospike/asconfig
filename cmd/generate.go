@@ -111,9 +111,9 @@ func generateConfig(
 
 	asCommonConfig := aerospikeFlags.NewAerospikeConfig()
 
-	asPolicy, err := asCommonConfig.NewClientPolicy()
+	asPolicy, err := newClientPolicy(asCommonConfig)
 	if err != nil {
-		return fmt.Errorf("%w: %w", errUnableToCreateClientPolicy, err)
+		return err
 	}
 
 	logger.Infof("Retrieving Aerospike configuration from node %s", &aerospikeFlags.Seeds)

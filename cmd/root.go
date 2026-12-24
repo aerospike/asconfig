@@ -14,6 +14,7 @@ import (
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 
+	"github.com/aerospike/asconfig/fips"
 	"github.com/aerospike/asconfig/log"
 	"github.com/aerospike/asconfig/schema"
 )
@@ -70,6 +71,7 @@ func NewRootCmd() *cobra.Command {
 	cmd.PersistentFlags().StringP("log-level", "l", "info", logLevelUsage)
 	cmd.PersistentFlags().AddFlagSet(cfFileFlags.NewFlagSet(flags.DefaultWrapHelpString))
 	flags.SetupRoot(cmd, "Aerospike Config", VERSION)
+	cmd.SetVersionTemplate(cmd.VersionTemplate() + fips.Status() + "\n")
 
 	cmd.SilenceErrors = true
 	cmd.SilenceUsage = true
@@ -133,6 +135,13 @@ func warnIgnoredConfigFileOptions(cmd *cobra.Command) {
 // Execute adds all child commands to the root command and sets flags appropriately.
 // This is called by main.main(). It only needs to happen once to the rootCmd.
 func Execute() error {
+	// First, since it restarts asconfig on a host in FIPS mode.
+	startupLogger := newLogger()
+	if err := fips.FollowHost(startupLogger.Warn); err != nil {
+		startupLogger.Error(err)
+		return err
+	}
+
 	// Initialize global loggers and schema
 	if err := InitializeGlobals(); err != nil {
 		fmt.Fprintf(os.Stderr, "Failed to initialize: %v\n", err)
@@ -168,12 +177,7 @@ var mgmtLibLogger logr.Logger
 
 // InitializeGlobals initializes global loggers and schema.
 func InitializeGlobals() error {
-	logger = logrus.New()
-
-	formatter := logrus.TextFormatter{}
-	formatter.FullTimestamp = true
-
-	logger.SetFormatter(&formatter)
+	logger = newLogger()
 
 	schemaMap, err := schema.NewSchemaMap()
 	if err != nil {
@@ -184,4 +188,11 @@ func InitializeGlobals() error {
 	asconfig.InitFromMap(mgmtLibLogger, schemaMap)
 
 	return nil
+}
+
+func newLogger() *logrus.Logger {
+	res := logrus.New()
+	res.SetFormatter(&logrus.TextFormatter{FullTimestamp: true})
+
+	return res
 }
