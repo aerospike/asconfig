@@ -6,8 +6,8 @@ github.com/Microsoft/go-winio v0.6.4 h1:kJF2pamtYCWXf0xAT8sAkwKC0pMl2HYBrRPHAqyU
 github.com/Microsoft/go-winio v0.6.4/go.mod h1:1xl5JXG4ze/m74GH6Dc4Mwxfc3VL5siRVQjIAlHH07U=
 github.com/aerospike/aerospike-client-go/v8 v8.11.0 h1:POidyEB4vFgmkelshPZfCHORIrZy4jwhjWHSBTS1mnc=
 github.com/aerospike/aerospike-client-go/v8 v8.11.0/go.mod h1:2A/qxF4CgNJ1mXNK72EaPZJRP7Q0cOr5zBSTnKM1xps=
-github.com/aerospike/aerospike-management-lib v1.12.2-0.20261224091040-d6543f3f945a h1:W57cH9myf8SGND84FZRKarLQCSVDYP/7BpYG0Z4P38k=
-github.com/aerospike/aerospike-management-lib v1.12.2-0.20261224091040-d6543f3f945a/go.mod h1:fdt2j9eQ6ySFJzm45LKD5v9Qt3B9mJcxDR0iNE8x7xc=
+github.com/aerospike/aerospike-management-lib v1.12.2-0.20261224095150-154ee601818e h1:irIFSUpx6A59clMKdWVAwzbX+J0sJed91BB2oyBVNJU=
+github.com/aerospike/aerospike-management-lib v1.12.2-0.20261224095150-154ee601818e/go.mod h1:fdt2j9eQ6ySFJzm45LKD5v9Qt3B9mJcxDR0iNE8x7xc=
 github.com/aerospike/tools-common-go v0.5.2-0.20261224091043-78a7bd9d668a h1:6IEW9OhEt7lW+hTC+E6f2noB50kcTEw1S3Gv4TytuNQ=
 github.com/aerospike/tools-common-go v0.5.2-0.20261224091043-78a7bd9d668a/go.mod h1:t6y5QoYsAcIBusifx+xrS1LPC15H5bH9Z6YR5FgVNEA=
 github.com/bombsimon/logrusr/v4 v4.2.0 h1:PtF9HJuahhgABQyTLHoWn+ZSAQouOIR2RroymnmCrec=
