@@ -4,7 +4,7 @@ go 1.26.12
 
 require (
 	github.com/aerospike/aerospike-client-go/v8 v8.11.0
-	github.com/aerospike/aerospike-management-lib v1.12.2-0.20261224095150-154ee601818e
+	github.com/aerospike/aerospike-management-lib v1.12.2-0.20261224095743-ceb363448bed
 	github.com/aerospike/tools-common-go v0.5.2-0.20261224091043-78a7bd9d668a
 	github.com/bombsimon/logrusr/v4 v4.2.0
 	github.com/docker/docker v28.5.2+incompatible
