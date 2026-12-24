@@ -7,10 +7,12 @@
 # Runs the asconfig installed in <image>, or <binary> (a Linux one) mounted into
 # it. Needs docker, or CONTAINER_ENGINE=podman, and openssl.
 #
-# FIPS mode follows the kernel's flag. Hosted runners can't boot a kernel in FIPS
-# mode, so the containers get the flag as a mounted file, which docker allows from
-# runc 1.2. asconfig and the server read it as they would the real one. On a host
-# whose kernel is in FIPS mode, the test runs the same.
+# FIPS mode follows the kernel's flag, /proc/sys/crypto/fips_enabled. Hosted
+# runners can't boot a kernel in FIPS mode, and Ubuntu's kernels don't even have
+# the flag, so docker has nothing to mount a file over. Instead, each container
+# mounts a /proc/sys of its own that has it: see with-flag.sh below. asconfig and
+# the server read it as they would the real one. On a host whose kernel is in FIPS
+# mode, the test runs the same.
 # shellcheck disable=SC2015 # `A && B || fail` fails when either is false, as intended.
 set -euo pipefail
 
@@ -25,7 +27,10 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 MODULE="$(sed -n 's/^GOFIPS140 := //p' "$REPO_ROOT/Makefile")"
 [ -n "$MODULE" ] || { echo "no GOFIPS140 in the Makefile" >&2; exit 1; }
 
-FLAG=/proc/sys/crypto/fips_enabled
+# For with-flag.sh, since the server's image has no mount command. It is static, so
+# it runs in any image.
+BUSYBOX_IMAGE="busybox:1.37.0-musl"
+
 SERVER="asconfig-fips-test-$$"
 WORK="$(mktemp -d)"
 trap '"$ENGINE" rm -f "$SERVER" >/dev/null 2>&1 || true; rm -rf "$WORK"' EXIT
@@ -37,8 +42,31 @@ fail() {
   exit 1
 }
 
-echo 1 >"$WORK/fips-on"
-echo 0 >"$WORK/fips-off"
+busybox="$("$ENGINE" create "$BUSYBOX_IMAGE")"
+"$ENGINE" cp "$busybox:/bin/busybox" "$WORK/busybox" >/dev/null
+"$ENGINE" rm "$busybox" >/dev/null
+
+# with-flag.sh <0|1> <command>...
+# Runs the command where the kernel's FIPS flag is as given, and the rest of
+# /proc/sys is the real one.
+cat >"$WORK/with-flag.sh" <<'EOF'
+set -e
+bb=/work/busybox
+flag=$1
+shift
+$bb mkdir -p /run/proc-sys
+$bb mount -t tmpfs tmpfs /run/proc-sys
+for dir in /proc/sys/*; do
+  name=${dir##*/}
+  [ "$name" != crypto ] || continue
+  $bb mkdir "/run/proc-sys/$name"
+  $bb mount -o bind "$dir" "/run/proc-sys/$name"
+done
+$bb mkdir /run/proc-sys/crypto
+echo "$flag" >/run/proc-sys/crypto/fips_enabled
+$bb mount -o rbind /run/proc-sys /proc/sys
+exec "$@"
+EOF
 
 # The CA, the server's certificate, and one for the server's first user, admin.
 openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 2 -subj "/CN=asconfig-test-ca" \
@@ -100,9 +128,11 @@ EOF
 # Containers read these files as other users.
 chmod 755 "$WORK"
 chmod 644 "$WORK"/*
+chmod 755 "$WORK/busybox"
 
-"$ENGINE" run -d --name "$SERVER" -v "$WORK:/work:ro" -v "$WORK/fips-on:$FLAG:ro" \
-  --entrypoint /usr/bin/asd "$SERVER_IMAGE" --foreground --config-file /work/aerospike.conf >/dev/null
+# --privileged is for the mounts.
+"$ENGINE" run -d --name "$SERVER" --privileged --user 0 -v "$WORK:/work:ro" --entrypoint /work/busybox \
+  "$SERVER_IMAGE" sh /work/with-flag.sh 1 /usr/bin/asd --foreground --config-file /work/aerospike.conf >/dev/null
 
 for _ in $(seq 60); do
   logs="$("$ENGINE" logs "$SERVER" 2>&1)"
@@ -113,9 +143,12 @@ grep -q 'service ready' <<<"$logs" || fail "the server did not start" "$logs"
 grep 'FIPS mode on:' <<<"$logs" || fail "the server is not in FIPS mode" "$logs"
 
 # asconfig <fips-on|fips-off> <engine option>... -- <argument>...
+# Runs asconfig on a host that is in FIPS mode, or isn't.
 # Sets out, err and rc.
 asconfig() {
-  local options=(-v "$WORK:/work:ro" -v "$WORK/$1:$FLAG:ro" --network "container:$SERVER")
+  local options=(--privileged --user 0 -v "$WORK:/work:ro" --entrypoint /work/busybox --network "container:$SERVER")
+  local flag=0
+  [ "$1" != fips-on ] || flag=1
   shift
   [ -z "$BINARY" ] || options+=(-v "$BINARY:/usr/bin/asconfig:ro")
   while [ "$1" != -- ]; do
@@ -124,7 +157,7 @@ asconfig() {
   done
   shift
   rc=0
-  out="$("$ENGINE" run --rm "${options[@]}" "$IMAGE" asconfig "$@" 2>"$WORK/stderr")" || rc=$?
+  out="$("$ENGINE" run --rm "${options[@]}" "$IMAGE" sh /work/with-flag.sh "$flag" asconfig "$@" 2>"$WORK/stderr")" || rc=$?
   err="$(cat "$WORK/stderr")"
 }
 
