@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
+# Copyright 2025 Aerospike
+# SPDX-License-Identifier: Apache-2.0
+
 set -xeuo pipefail
 
-export GOLANG_VERSION="1.26.11"
+export GOLANG_VERSION="1.26.12"
 export FPM_VERSION="1.17.0"
 
 export CURL_RETRY_OPTS=(--retry 5 --retry-delay 5)

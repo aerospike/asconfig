@@ -1,11 +1,11 @@
 module github.com/aerospike/asconfig
 
-go 1.26.11
+go 1.26.12
 
 require (
-	github.com/aerospike/aerospike-client-go/v8 v8.9.0
-	github.com/aerospike/aerospike-management-lib v1.12.2-0.20261202174008-18555c54fe0e
-	github.com/aerospike/tools-common-go v0.5.1
+	github.com/aerospike/aerospike-client-go/v8 v8.11.0
+	github.com/aerospike/aerospike-management-lib v1.12.2-0.20261224095743-ceb363448bed
+	github.com/aerospike/tools-common-go v0.5.2-0.20261224091043-78a7bd9d668a
 	github.com/bombsimon/logrusr/v4 v4.2.0
 	github.com/docker/docker v28.5.2+incompatible
 	github.com/docker/go-connections v0.8.2
@@ -71,7 +71,7 @@ require (
 	golang.org/x/tools v0.53.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/inf.v0 v0.9.1 // indirect
-	k8s.io/apimachinery v0.37.2 // indirect
+	k8s.io/apimachinery v0.37.3 // indirect
 	sigs.k8s.io/json v0.0.0-20260909141634-11ed52e25bc5 // indirect
 )
 

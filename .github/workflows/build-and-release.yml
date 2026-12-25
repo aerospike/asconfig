@@ -1074,7 +1074,7 @@ jobs:
           SHIM_DIR=$(mktemp -d)
           cat > "${SHIM_DIR}/asconfig" <<EOF
           #!/bin/sh
-          exec docker run --rm "${IMAGE}" asconfig "\$@"
+          exec docker run --rm -e GODEBUG "${IMAGE}" asconfig "\$@"
           EOF
           chmod +x "${SHIM_DIR}/asconfig"
           PATH="${SHIM_DIR}:${PATH}" EXPECTED_VERSION="${BUILD_VERSION}" bats .github/bin/test/test_execute.bats
@@ -1085,6 +1085,9 @@ jobs:
           # match on BUILD_VERSION would never hold.
           source .github/bin/test/version_lib.sh
           assert_version_output "$(docker run --rm "${IMAGE}" asconfig --version)" "${BUILD_VERSION}"
+
+          # The packaged binary in FIPS mode, against a server in FIPS mode.
+          .github/bin/test/fips_test.sh "${IMAGE}"
 
           # The pre-13.0.3 wrapper exported LC_CTYPE=C.UTF-8; the Dockerfile now
           # sets it as ENV. Assert glibc resolves a UTF-8 charmap in the image.

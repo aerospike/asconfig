@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright 2025 Aerospike
+# SPDX-License-Identifier: Apache-2.0
+
 set -xeuo pipefail
 
 function assert_dynamic_deps() {
@@ -16,6 +19,24 @@ function assert_dynamic_deps() {
     fi
   done
   return $fail
+}
+
+# The packages must have the CMVP-validated Go Cryptographic Module that the
+# Makefile pins, exactly, and leave FIPS 140-3 mode off by default. go reports
+# the module as GOFIPS140=v1.0.0-<hash>.
+function assert_fips_module() {
+  local want info
+  want=$(make -s -C "$GIT_DIR" print-gofips140)
+  info=$(go version -m "$GIT_DIR/bin/asconfig")
+  if ! grep -qE "^[[:space:]]+build[[:space:]]+GOFIPS140=${want//./\\.}(-[0-9a-f]+)?$" <<<"$info"; then
+    echo "asconfig is not built with GOFIPS140=$want:" >&2
+    grep GOFIPS140 <<<"$info" >&2 || echo "  no GOFIPS140 in its build settings" >&2
+    return 1
+  fi
+  if ! grep -qE '^[[:space:]]+build[[:space:]]+DefaultGODEBUG=(.*,)?fips140=off(,|$)' <<<"$info"; then
+    echo "asconfig does not leave FIPS 140-3 mode off by default" >&2
+    return 1
+  fi
 }
 
 function build_packages(){
@@ -41,6 +62,7 @@ function build_packages(){
   make
 
   assert_dynamic_deps
+  assert_fips_module
 
   # package
   cd $GIT_DIR/pkg || exit 1
