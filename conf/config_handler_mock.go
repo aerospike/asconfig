@@ -1,3 +1,6 @@
+// Copyright 2024 Aerospike
+// SPDX-License-Identifier: Apache-2.0
+
 //go:build unit
 
 package conf

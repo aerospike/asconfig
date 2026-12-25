@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright 2026 Aerospike
+# SPDX-License-Identifier: Apache-2.0
+#
 # Tests asconfig in FIPS 140-3 mode against an Aerospike Database server that is
 # in FIPS mode too.
 #

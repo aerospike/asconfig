@@ -1,3 +1,6 @@
+# Copyright 2023 Aerospike
+# SPDX-License-Identifier: Apache-2.0
+#
 # Variables required for this Makefile
 ROOT_DIR = $(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
 # The one string the binary is stamped from and the packages are named from, so

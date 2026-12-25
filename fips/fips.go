@@ -1,3 +1,6 @@
+// Copyright 2026 Aerospike
+// SPDX-License-Identifier: Apache-2.0
+
 // Package fips runs asconfig in FIPS 140-3 mode when its host is in FIPS mode.
 //
 // The mode comes from the Go Cryptographic Module, which reads it once, when
