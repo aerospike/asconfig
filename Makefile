@@ -90,6 +90,17 @@ osx-pkg:
 	$(MAKE) $(ACONFIG_BIN)
 	$(MAKE) -C $(ROOT_DIR)/pkg/ $@
 
+# Where the configuration reference of the documentation is in its repository.
+DOCS_REPO ?= ../aerospike-websites
+PARAM_DOCS_DIR = $(DOCS_REPO)/apps/doc/reference/database/reference/config/contexts
+
+# Updates the parameters' summaries and links, for 'asconfig list parameters'. Run
+# it for each release, with the documentation's main branch checked out.
+.PHONY: param-docs
+param-docs:
+	@test -d '$(PARAM_DOCS_DIR)' || { echo "ERROR: $(PARAM_DOCS_DIR) not found. Pass DOCS_REPO=<path to aerospike-websites>" >&2; exit 1; }
+	go run ./param/gendocs -source '$(PARAM_DOCS_DIR)' -output param/docs.json
+
 .PHONY: help
 help:
 	@echo "Available targets:"
@@ -102,6 +113,7 @@ help:
 	@echo "  integration            Run integration tests"
 	@echo "  coverage               Generate coverage report"
 	@echo "  view-coverage          View coverage report in browser"
+	@echo "  param-docs             Update the parameters' documentation (DOCS_REPO=<path to aerospike-websites>)"
 	@echo "  clean                  Clean build artifacts"
 	@echo "  install                Install asconfig to $(INSTALL_DIR)"
 	@echo "  uninstall              Remove asconfig from $(INSTALL_DIR)"

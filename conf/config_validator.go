@@ -30,6 +30,7 @@ type ConfigValidator struct {
 
 	mgmtLogger logr.Logger
 	version    string
+	format     asconfig.Format
 }
 
 func NewConfigValidator(confHandler ConfHandler, mgmtLogger logr.Logger, version string) *ConfigValidator {
@@ -38,6 +39,13 @@ func NewConfigValidator(confHandler ConfHandler, mgmtLogger logr.Logger, version
 		mgmtLogger:  mgmtLogger,
 		version:     version,
 	}
+}
+
+// WithFormat sets the format of the file that the config is from, which the hints
+// follow.
+func (cv *ConfigValidator) WithFormat(format asconfig.Format) *ConfigValidator {
+	cv.format = format
+	return cv
 }
 
 // Validate validates the parsed configuration against the schema for the given versions.
@@ -65,6 +73,8 @@ func (cv *ConfigValidator) Validate() (*ValidationErrors, error) {
 		jsonConfig := map[string]any{}
 		err = json.Unmarshal(jsonConfigStr, &jsonConfig)
 
+		cv.addHints(verrs.Errors, jsonConfig)
+
 		// check the context of each error and use that context to get the name
 		// of the field that is causing the error from the json config
 		for i, verr := range verrs.Errors {
@@ -88,6 +98,9 @@ func (cv *ConfigValidator) Validate() (*ValidationErrors, error) {
 
 type ValidationError struct {
 	asconfig.ValidationErr
+
+	// Hint says what to do about a parameter that isn't allowed, or is empty.
+	Hint string
 }
 
 type VErrSlice []ValidationError
@@ -138,6 +151,10 @@ func (o ValidationErrors) Error() string {
 			}
 
 			fmt.Fprintf(&sb, "\t- %s\n", err.Error())
+
+			if err.Hint != "" {
+				fmt.Fprintf(&sb, "\t  hint: %s\n", err.Hint)
+			}
 		}
 	}
 

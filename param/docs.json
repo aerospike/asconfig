@@ -1,0 +1,1602 @@
+{
+  "logging.facility": {
+    "anchor": "logging__facility",
+    "summary": "Specifies the standard syslog facility name to be used when logging to a syslog socket."
+  },
+  "logging.path": {
+    "anchor": "logging__path",
+    "summary": "Specifies a valid path to a syslog compatible Unix domain socket."
+  },
+  "logging.tag": {
+    "anchor": "logging__tag",
+    "summary": "Specifies a syslog tag to be used for labeling messages going to the socket log sink."
+  },
+  "mod-lua.allow-unsafe-lua": {
+    "anchor": "mod-lua__allow-unsafe-lua",
+    "summary": "Whether the server allows UDFs to use Lua globals and module formats that can bypass the in-process sandbox. When false (the default), the server enables hardened mode, which removes risky Lua globals, blocks native .so and precompiled bytecode UDFs, and tightens the accepted file extension at registration."
+  },
+  "mod-lua.cache-enabled": {
+    "anchor": "mod-lua__cache-enabled",
+    "summary": "Whether to enable caching of Lua states for each registered Lua module, to benefit performance."
+  },
+  "mod-lua.user-path": {
+    "anchor": "mod-lua__user-path",
+    "summary": "Directory to be used by the Aerospike process to store user generated UDF files."
+  },
+  "namespaces.active-rack": {
+    "anchor": "namespace__active-rack",
+    "summary": "Enables operator to dynamically designate a particular rack-id to hold all master partition copies. For active-rack to take effect, all nodes must agree on the same active rack, and the number of racks must be less than or equal to the configured replication-factor. Also, active-rack = 0 (default) disables the feature. This means that you can’t designate rack_id 0 as the active rack."
+  },
+  "namespaces.allow-nonxdr-writes": {
+    "anchor": "namespace__allow-nonxdr-writes",
+    "summary": "In Aerospike 5.0.0, this parameter was replaced by reject-non-xdr-writes. Parameter to control the writes done by a non-XDR client. Setting it to false will disallow all the writes from a non-XDR client (any regular client library)."
+  },
+  "namespaces.allow-ttl-without-nsup": {
+    "anchor": "namespace__allow-ttl-without-nsup",
+    "summary": "Aerospike strongly recommends that you do not change this setting. See the Warning in \"Additional Information\" below."
+  },
+  "namespaces.allow-xdr-writes": {
+    "anchor": "namespace__allow-xdr-writes",
+    "summary": "In Aerospike 5.0.0, this parameter was replaced by reject-xdr-writes. Parameter to control whether to accept write transactions originating from an XDR client. Setting it to false will disallow all the writes from an XDR client (at a destination cluster) and will only allow non XDR clients to write transactions. This parameter is useful to control accidental writes by an XDR client."
+  },
+  "namespaces.apply-ttl-reductions": {
+    "anchor": "namespace__apply-ttl-reductions",
+    "summary": "Blocks client writes from reducing a record’s time-to-live (TTL). Updates are counted by the metrics ttl_reductions_applied and ttl_reductions_ignored Records where the TTL was reduced could potentially lead to zombie records being resurrected by a cold restart. See Avoiding zombie records."
+  },
+  "namespaces.auto-revive": {
+    "anchor": "namespace__auto-revive",
+    "summary": "Automatically revives dead partitions in SC namespaces at startup, trading the dead-partition safety signal for availability. When dead partitions occur after an unclean shutdown, they normally remain dead so that operators can investigate potential data loss and decide whether to manually revive. Enabling auto-revive skips this safety window."
+  },
+  "namespaces.background-query-max-rps": {
+    "anchor": "namespace__background-query-max-rps",
+    "summary": "Maximum records per second (RPS) allowed for a background query such as a UDF or ops query. If necessary, the query is throttled so as to not exceed this RPS value. Value range: 1-1000000. If the query must read the records from device to do any filtering (bin level filters), or if it reads them from device with no filtering, the throttle is applied to the rate at which records are read."
+  },
+  "namespaces.background-scan-max-rps": {
+    "anchor": "namespace__background-scan-max-rps",
+    "summary": "Maximum records per second (RPS) allowed for a background scan such as UDF or ops scan. If necessary, the scan is throttled so as to not exceed this RPS value. Value range: 1-1000000. If the scan must read the records from device to do any fbin level filters, or if it reads them from device with no filtering, the throttle is applied to the rate at which records are read."
+  },
+  "namespaces.conflict-resolution-policy": {
+    "anchor": "namespace__conflict-resolution-policy",
+    "summary": "Set to either last-update-time or generation"
+  },
+  "namespaces.conflict-resolve-writes": {
+    "anchor": "namespace__conflict-resolve-writes",
+    "summary": "conflict-resolve-writes is required for the XDR bin convergence feature. If this is enabled, the bin-level LUT is stored and determines the winner. If this is disabled, the bin-level LUT is discarded and the latest write cannot be determined. conflict-resolve-writes cannot be enabled if single-bin is enabled for the namespace. See bin convergence for more information."
+  },
+  "namespaces.data-in-index": {
+    "anchor": "namespace__data-in-index",
+    "summary": "Optimization in single bin case, will only allow integer or float stored in index space. Can only be used when storage-engine is device and single-bin is true."
+  },
+  "namespaces.default-read-touch-ttl-pct": {
+    "anchor": "namespace__default-read-touch-ttl-pct",
+    "summary": "In the namespace configuration, a value of 0 disables the \"read touch\" feature, meaning read operations never extend a record's TTL. Values from 1-100 represent a percentage of the record's total lifespan; if a read occurs within this final percentage of time before expiration, the server automatically \"touches\" the record. This touch uses the record's previous TTL to extend its life."
+  },
+  "namespaces.default-ttl": {
+    "anchor": "namespace__default-ttl",
+    "summary": "Default time to live for a record, from the time the record is created or last updated. The record expires in the system beyond this time. The default value is 0, specifying that records never expire. The maximum value is 3650D, or ten years."
+  },
+  "namespaces.disable-cold-start-eviction": {
+    "anchor": "namespace__disable-cold-start-eviction",
+    "summary": "If true, disables eviction that may occur at cold start for this namespace only."
+  },
+  "namespaces.disable-mrt-writes": {
+    "anchor": "namespace__disable-mrt-writes",
+    "summary": "Controls whether transactions can be used by applications. Blocks new transactions with writes by blocking monitor creates. Can be used dynamically to let an XDR destination settle to a transaction-consistent state."
+  },
+  "namespaces.disable-write-dup-res": {
+    "anchor": "namespace__disable-write-dup-res",
+    "summary": "Disables write duplicate resolution for the namespace. Only applicable for AP namespaces (non strong-consistency enabled). Write duplicate resolution is needed when recovering from node maintenance/failure or a partition. In such situations, a node will chase different versions of a record prior to applying the update."
+  },
+  "namespaces.disallow-expunge": {
+    "anchor": "namespace__disallow-expunge",
+    "summary": "For use with available and partition-tolerant (AP) namespaces only. When set to true, attempted non-durable deletes return error code 22 (forbidden)."
+  },
+  "namespaces.disallow-null-setname": {
+    "anchor": "namespace__disallow-null-setname",
+    "summary": "Enabling this configuration will error out a record write attempt if done without a set name."
+  },
+  "namespaces.enable-benchmarks-batch-sub": {
+    "anchor": "namespace__enable-benchmarks-batch-sub",
+    "summary": "Enable histograms for batch sub transactions. See the Histograms from Aerospike Logs page for details."
+  },
+  "namespaces.enable-benchmarks-ops-sub": {
+    "anchor": "namespace__enable-benchmarks-ops-sub",
+    "summary": "Enable histograms for ops sub transactions. See the Histograms from Aerospike Logs page for details."
+  },
+  "namespaces.enable-benchmarks-read": {
+    "anchor": "namespace__enable-benchmarks-read",
+    "summary": "Enable histograms for read transactions. See the Histograms from Aerospike Logs page for details."
+  },
+  "namespaces.enable-benchmarks-udf": {
+    "anchor": "namespace__enable-benchmarks-udf",
+    "summary": "Enable histograms for udf transactions. See the Histograms from Aerospike Logs page for details."
+  },
+  "namespaces.enable-benchmarks-udf-sub": {
+    "anchor": "namespace__enable-benchmarks-udf-sub",
+    "summary": "Enable histograms for udf sub transactions. See the Histograms from Aerospike Logs page for details."
+  },
+  "namespaces.enable-benchmarks-write": {
+    "anchor": "namespace__enable-benchmarks-write",
+    "summary": "Enable histograms for write transactions. See the Histograms from Aerospike Logs page for details."
+  },
+  "namespaces.enable-hist-proxy": {
+    "anchor": "namespace__enable-hist-proxy",
+    "summary": "Enable histograms for proxy transactions. See the Histograms from Aerospike Logs page for details."
+  },
+  "namespaces.enable-xdr": {
+    "anchor": "namespace__enable-xdr",
+    "summary": "This controls, at the namespace level, whether digest log entries are being written to the digest log. This therefore practically controls whether records are being shipped through XDR globally, assuming DCs are configured and available, xdr-shipping-enabled is kept at its default value of true and enable-xdr is set to true at the XDR level."
+  },
+  "namespaces.evict-hist-buckets": {
+    "anchor": "namespace__evict-hist-buckets",
+    "summary": "Number of histogram buckets used for evictions. Must be between 100 and 10,000,000. Takes effect on the next eviction round."
+  },
+  "namespaces.evict-indexes-memory-pct": {
+    "anchor": "namespace__evict-indexes-memory-pct",
+    "summary": "Aerospike monitors the total amount of index memory in use. If configured nonzero, and indexes-memory-budget is also configured nonzero, and the combined size of the RAM indexes reaches or exceeds the configured percentage of the budget, this begins evicting records from the namespace. Default is 0, which disables this threshold. Range is 0-100."
+  },
+  "namespaces.evict-sys-memory-pct": {
+    "anchor": "namespace__evict-sys-memory-pct",
+    "summary": "Aerospike monitors the total amount of system memory in use, including non-Aerospike memory usage. If the amount of system memory in use out of the total system memory becomes greater than the specified percentage, Aerospike begins evicting records from the namespace. Default is 0 which mean no eviction will be done."
+  },
+  "namespaces.evict-tenths-pct": {
+    "anchor": "namespace__evict-tenths-pct",
+    "summary": "Maximum 1/10th percentage of objects to be deleted during each iteration of eviction."
+  },
+  "namespaces.geo2dsphere-within.earth-radius-meters": {
+    "anchor": "namespace__earth-radius-meters",
+    "summary": "Earth's radius in meters, since the workspace here is the complete earth."
+  },
+  "namespaces.geo2dsphere-within.level-mod": {
+    "anchor": "namespace__level-mod",
+    "summary": "If specified, then only cells where (level - min-level) is a multiple of \"level-mod\" will be used (default 1). This effectively allows the branching factor of the S2 Cell Id hierarchy to be increased. Currently the only parameter values allowed are 1, 2, or 3, corresponding to branching factors of 4, 16, and 64 respectively."
+  },
+  "namespaces.geo2dsphere-within.max-cells": {
+    "anchor": "namespace__max-cells",
+    "summary": "Sets the maximum desired number of cells in the approximation. The maximum number of cells allowed is 256."
+  },
+  "namespaces.geo2dsphere-within.max-level": {
+    "anchor": "namespace__max-level",
+    "summary": "Maximum depth (number of subdivisions) to use for a single cell. This defines the minimum cell size to be used."
+  },
+  "namespaces.geo2dsphere-within.min-level": {
+    "anchor": "namespace__min-level",
+    "summary": "Minimum depth (number of subdivisions) to use for a single cell. This defines the maximum cell size to be used."
+  },
+  "namespaces.geo2dsphere-within.strict": {
+    "anchor": "namespace__strict",
+    "summary": "Additional sanity check from Aerospike to validate whether the points returned by S2 falls under the user's query region. When set to false, Aerospike does not do this additional check and send the results as it is."
+  },
+  "namespaces.high-water-disk-pct": {
+    "anchor": "namespace__high-water-disk-pct",
+    "summary": "Data is evicted if the disk utilization is greater than this specified percentage."
+  },
+  "namespaces.high-water-memory-pct": {
+    "anchor": "namespace__high-water-memory-pct",
+    "summary": "Data will be evicted if the memory utilization is greater than this specified percentage."
+  },
+  "namespaces.ignore-migrate-fill-delay": {
+    "anchor": "namespace__ignore-migrate-fill-delay",
+    "summary": "Disables the migrate-fill-delay, which otherwise introduces a time lag before “fill” migrations occur to nodes that do not usually serve as replicas. This immediate repopulation behavior is important for non-persistent memory namespaces (storage-engine memory), where there may be no disk-based data to restore after a restart and migrations are the only way to recover the dataset on a node."
+  },
+  "namespaces.index-checkpoint-compression": {
+    "anchor": "namespace__index-checkpoint-compression",
+    "summary": "Compress this namespace's index checkpoint blocks as they are written."
+  },
+  "namespaces.index-checkpoint-threads": {
+    "anchor": "namespace__index-checkpoint-threads",
+    "summary": "Number of worker threads that copy checkpoint blocks when this namespace saves or hydrates its index checkpoint. Range is 1 to 16. A value outside that range is a configuration error rather than being clamped: asd refuses to start and logs index-checkpoint-threads must be >= 1 and <= 16, not VALUE."
+  },
+  "namespaces.index-stage-size": {
+    "anchor": "namespace__index-stage-size",
+    "summary": "Size of the primary index arena stages."
+  },
+  "namespaces.index-type": {
+    "anchor": "namespace__index-type",
+    "summary": "If pmem, the primary index is stored in persistent memory (e.g., Intel Optane DC Persistent Memory). If shmem, the primary index is stored in Linux shared memory. If flash, the primary index is stored in a block storage device (typically NVMe SSD). For information about shmem and flash, see Configuring the primary index."
+  },
+  "namespaces.index-type.evict-mounts-pct": {
+    "anchor": "namespace__evict-mounts-pct",
+    "summary": "Data is evicted if the mount's utilization is greater than or equal to this specified percentage (of mounts-budget)."
+  },
+  "namespaces.index-type.mounts": {
+    "anchor": "namespace__mount",
+    "summary": "Path to the mount directory, typically on NVMe SSD. There may be more than one mount per namespace: in Database 7.0.0 maximum is 32, pre-7.0 maximum is 16. Although not recommended, a mount may be shared with other namespaces. For sizing details when using index-type flash, see the Capacity Planning page."
+  },
+  "namespaces.index-type.mounts-budget": {
+    "anchor": "namespace__mounts-budget",
+    "summary": "Maximum amount of total device space for the mount(s) on this namespace. The minimum is 4GiB for index-type flash and 1GiB for index-type pmem, sindex-type flash and sindex-type pmem. The maximum is the total file system size of the configured mount points."
+  },
+  "namespaces.index-type.mounts-high-water-pct": {
+    "anchor": "namespace__mounts-high-water-pct",
+    "summary": "Data is evicted if the mount's utilization is greater than this specified percentage (of mounts-size-limit)."
+  },
+  "namespaces.index-type.mounts-size-limit": {
+    "anchor": "namespace__mounts-size-limit",
+    "summary": "Maximum amount of total device space for the mount(s) on this namespace. The minimum size is 4GiB and maximum is to not exceed to the total capacity of all mount point[s]."
+  },
+  "namespaces.indexes-memory-budget": {
+    "anchor": "namespace__indexes-memory-budget",
+    "summary": "Maximum amount of total memory for the indexes on this namespace, in bytes. If configured nonzero, triggers stop-writes when the combined size of the RAM and shared-memory indexes (primary, secondary, and set indexes) exceeds the budget. Eviction before that point requires a nonzero evict-indexes-memory-pct."
+  },
+  "namespaces.inline-short-queries": {
+    "anchor": "namespace__inline-short-queries",
+    "summary": "In Database 6.3.0 and later, you have the option to run short queries inline, which means that one service thread executes the query, bypassing the query monitor. Ensure that queries designated as short queries return a small number of records, otherwise they might time out."
+  },
+  "namespaces.max-record-size": {
+    "anchor": "namespace__max-record-size",
+    "summary": "Specifies the maximum allowed record size in bytes up to 8MiB. The default is 1MiB. Any write attempt that breaches max-record-size fails with a code 13 error, fail_record_too_big."
+  },
+  "namespaces.memory-size": {
+    "anchor": "namespace__memory-size",
+    "summary": "Starting with Database 7.0.0, a namespace that stores its data in memory, pre-allocates the memory used for data storage, so the indexes are the main consumers of unallocated memory. In this case, replace memory-size with indexes-memory-budget, which declares the maximum amount of memory that the namespace can use for all indexes combined (primary, secondary and set indexes)."
+  },
+  "namespaces.migrate-compression-level": {
+    "anchor": "namespace__migrate-compression-level",
+    "summary": "The Zstd compression level for migration traffic when migrate-compression-mode is zstd."
+  },
+  "namespaces.migrate-compression-mode": {
+    "anchor": "namespace__migrate-compression-mode",
+    "summary": "Compression policy for partition migration traffic for this namespace."
+  },
+  "namespaces.migrate-order": {
+    "anchor": "namespace__migrate-order",
+    "summary": "A priority between 1 and 10 that determines which namespace a node moves first during migration. Namespaces are processed in ascending order (lowest to highest) according to this configuration."
+  },
+  "namespaces.migrate-retransmit-ms": {
+    "anchor": "namespace__migrate-retransmit-ms",
+    "summary": "On the source node, how long to wait in milliseconds for a migration insert acknowledgment before retransmitting a record migration message. In Database 3.10.1, even though migrate-retransmit-ms is honored and set to 5000ms, it cannot be retrieved through the info protocol and cannot be set."
+  },
+  "namespaces.migrate-skip-unreadable": {
+    "anchor": "namespace__migrate-skip-unreadable",
+    "summary": "If true, the source node skips migrating a record if it fails validation while being read. The unreadable record is not sent to the receiving node."
+  },
+  "namespaces.migrate-sleep": {
+    "anchor": "namespace__migrate-sleep",
+    "summary": "Number of microseconds the source node sleeps after sending each migrated record. This parameter can be decreased to 0 to speed up migrations. See manage migrations for further details."
+  },
+  "namespaces.mrt-duration": {
+    "anchor": "namespace__mrt-duration",
+    "summary": "The default duration of a transaction, in seconds, if a value isn't specified by the client. Determines the deadline after which commands are no longer permitted as part of a transaction. Minimum 1, maximum 120, default 10 (in seconds)."
+  },
+  "namespaces.ns-forward-xdr-writes": {
+    "anchor": "namespace__ns-forward-xdr-writes",
+    "summary": "In Aerospike 5.0.0, this parameter was replaced by forward. This parameter provides fine grained control at namespace level to forward writes that originated from another XDR to the specified destination datacenters (in xdr section). This parameter is effective when the forward-xdr-writes in the xdr section is set to false."
+  },
+  "namespaces.nsup-hist-period": {
+    "anchor": "namespace__nsup-hist-period",
+    "summary": "The interval (secs) at which the object size histograms, as well as the time-to-live (ttl) histogram, are updated. Setting nsup-hist-period to a value of 0 will disable these histogram updates. See the histogram info command for further details on the object size and ttl histograms."
+  },
+  "namespaces.nsup-period": {
+    "anchor": "namespace__nsup-period",
+    "summary": "The interval at which the main expiration/eviction thread (called NSUP, the namespace supervisor) wakes up to process the namespace. The default value of nsup-period 0 disables the namespace supervisor for the namespace."
+  },
+  "namespaces.nsup-threads": {
+    "anchor": "namespace__nsup-threads",
+    "summary": "The number of dedicated expiration/eviction threads for NSUP to use when processing the namespace. Must be at least 1, and at most 128."
+  },
+  "namespaces.partition-tree-sprigs": {
+    "anchor": "namespace__partition-tree-sprigs",
+    "summary": "Number of tree _sprigs_ per partition to use. Default value is 256. Must be an exact power of 2."
+  },
+  "namespaces.prefer-uniform-balance": {
+    "anchor": "namespace__prefer-uniform-balance",
+    "summary": "If true, this namespace will make an effort to distribute partitions evenly to all nodes. Starting with Database 4.7.0 the default value is true. To achieve uniform-balance, Aerospike must give up some migration performance for this namespace."
+  },
+  "namespaces.query-max-run-time-ms": {
+    "anchor": "namespace__query-max-run-time-ms",
+    "summary": "Maximum run time, in milliseconds, of a long basic query on the node. A basic query is a foreground query that returns records, not an aggregation or a background query. A long query is one that isn't run as a short query. Top-K queries always run as long queries."
+  },
+  "namespaces.query-warn-run-time-ms": {
+    "anchor": "namespace__query-warn-run-time-ms",
+    "summary": "Logs a warning, once per query, when a long basic query has run longer than this many milliseconds. The query keeps running. If set to 0, there is no such warning."
+  },
+  "namespaces.rack-id": {
+    "anchor": "namespace__rack-id",
+    "summary": "Designates which rack this node should be a part of. rack-id must be an integer between 0 and 1000000. For strong-consistency namespaces, the rack-id configuration is set through the roster itself. See Configure rack awareness in strong consistency mode for more information."
+  },
+  "namespaces.read-consistency-level-override": {
+    "anchor": "namespace__read-consistency-level-override",
+    "summary": "When set to a non-default value, overrides the client-specified per-transaction read consistency level for this namespace. This configuration specifies whether the server is to consult internally the different versions of a record to determine the most-recent record value when duplicate resolving in an ongoing migration."
+  },
+  "namespaces.reject-non-xdr-writes": {
+    "anchor": "namespace__reject-non-xdr-writes",
+    "summary": "Parameter to control the writes done by a non-XDR client. Setting it to true disallows writes from a non-XDR client (any regular client library)."
+  },
+  "namespaces.reject-xdr-writes": {
+    "anchor": "namespace__reject-xdr-writes",
+    "summary": "Parameter to control whether to accept write transactions originating from an XDR client. Setting it to true disallows all the writes from an XDR client (at a destination cluster) and allow only non-XDR clients to write transactions."
+  },
+  "namespaces.replication-compression-level": {
+    "anchor": "namespace__replication-compression-level",
+    "summary": "The Zstd compression level for replica writes when replication-compression-mode is zstd or delta-zstd."
+  },
+  "namespaces.replication-compression-mode": {
+    "anchor": "namespace__replication-compression-mode",
+    "summary": "Compression policy for intra-cluster replica writes for this namespace."
+  },
+  "namespaces.replication-factor": {
+    "anchor": "namespace__replication-factor",
+    "summary": "Unanimous configuration, specifies the number of copies of a record (including the master copy) maintained in the entire cluster. AP namespaces can be dynamically modified, followed by a recluster info command to make the changes take effect. The effective_replication_factor drops automatically if the number of nodes in the cluster is less than the RF."
+  },
+  "namespaces.sets-enable-xdr": {
+    "anchor": "namespace__sets-enable-xdr",
+    "summary": "Replaced in Aerospike 5.0.0 by ship-only-specified-sets."
+  },
+  "namespaces.sets.default-read-touch-ttl-pct": {
+    "anchor": "namespace__default-read-touch-ttl-pct",
+    "summary": "In the namespace configuration, a value of 0 disables the \"read touch\" feature, meaning read operations never extend a record's TTL. Values from 1-100 represent a percentage of the record's total lifespan; if a read occurs within this final percentage of time before expiration, the server automatically \"touches\" the record. This touch uses the record's previous TTL to extend its life."
+  },
+  "namespaces.sets.default-ttl": {
+    "anchor": "namespace__set__default-ttl",
+    "summary": "Default time to live for a record, from the time the record is created or last updated. The record expires in the system beyond this time. The default value is 0, specifying that records never expire. The maximum value is 3650D, or ten years."
+  },
+  "namespaces.sets.disable-eviction": {
+    "anchor": "namespace__disable-eviction",
+    "summary": "true protects the set from evictions. Setting this parameter does not affect the TTL of records within the set. Records can have a TTL and will expire as normal."
+  },
+  "namespaces.sets.enable-index": {
+    "anchor": "namespace__enable-index",
+    "summary": "Setting this to true maintains an index specific to the set, which is used for scans of the set. Using such an index improves performance of scans of the set if the set is very small compared to the size of its namespace. See Set Indexes for further details."
+  },
+  "namespaces.sets.query-max-run-time-ms": {
+    "anchor": "namespace__set__query-max-run-time-ms",
+    "summary": "Maximum run time, in milliseconds, of a long basic query of this set on the node. If set to 0, the namespace's query-max-run-time-ms applies."
+  },
+  "namespaces.sets.query-warn-run-time-ms": {
+    "anchor": "namespace__set__query-warn-run-time-ms",
+    "summary": "Logs a warning, once per query, when a long basic query of this set has run longer than this many milliseconds. The query keeps running. If set to 0, the namespace's query-warn-run-time-ms applies."
+  },
+  "namespaces.sets.set-disable-eviction": {
+    "anchor": "namespace__set-disable-eviction",
+    "summary": "Setting it to true will protect the set from evictions. Setting this parameter does not affect the TTL of records within the set. Records can have a TTL and will expire as normal."
+  },
+  "namespaces.sets.set-enable-xdr": {
+    "anchor": "namespace__set-enable-xdr",
+    "summary": "Replaced in Aerospike 5.0.0 by ship-only-specified-sets and ignore-set."
+  },
+  "namespaces.sets.set-stop-writes-count": {
+    "anchor": "namespace__set-stop-writes-count",
+    "summary": "How many records may be in this set before the server begins rejecting writes to this set."
+  },
+  "namespaces.sets.stop-writes-count": {
+    "anchor": "namespace__stop-writes-count",
+    "summary": "How many records may be in this set before the server begins rejecting writes to this set."
+  },
+  "namespaces.sets.stop-writes-size": {
+    "anchor": "namespace__stop-writes-size",
+    "summary": "Specifies a maximum limit in bytes for the size of a set. For data-in-memory namespaces, this limit is for memory_data_bytes. For other types of storage, the limit is for device_data_bytes. After the limit is reached, the server does not allow any additional writes, even those that would decrease the size of a record."
+  },
+  "namespaces.sindex-stage-size": {
+    "anchor": "namespace__sindex-stage-size",
+    "summary": "Size of the secondary index arena stages."
+  },
+  "namespaces.sindex-type.evict-mounts-pct": {
+    "anchor": "namespace__evict-mounts-pct",
+    "summary": "Data is evicted if the mount's utilization is greater than or equal to this specified percentage (of mounts-budget)."
+  },
+  "namespaces.sindex-type.mounts": {
+    "anchor": "namespace__mount",
+    "summary": "Path to the mount directory, typically on NVMe SSD. There may be more than one mount per namespace: in Database 7.0.0 maximum is 32, pre-7.0 maximum is 16. Although not recommended, a mount may be shared with other namespaces. For sizing details when using index-type flash, see the Capacity Planning page."
+  },
+  "namespaces.sindex-type.mounts-budget": {
+    "anchor": "namespace__mounts-budget",
+    "summary": "Maximum amount of total device space for the mount(s) on this namespace. The minimum is 4GiB for index-type flash and 1GiB for index-type pmem, sindex-type flash and sindex-type pmem. The maximum is the total file system size of the configured mount points."
+  },
+  "namespaces.sindex-type.mounts-high-water-pct": {
+    "anchor": "namespace__mounts-high-water-pct",
+    "summary": "Data is evicted if the mount's utilization is greater than this specified percentage (of mounts-size-limit)."
+  },
+  "namespaces.sindex-type.mounts-size-limit": {
+    "anchor": "namespace__mounts-size-limit",
+    "summary": "Maximum amount of total device space for the mount(s) on this namespace. The minimum size is 4GiB and maximum is to not exceed to the total capacity of all mount point[s]."
+  },
+  "namespaces.single-bin": {
+    "anchor": "namespace__single-bin",
+    "summary": "Setting it true will disallow multiple bin (columns) for a record."
+  },
+  "namespaces.single-query-threads": {
+    "anchor": "namespace__single-query-threads",
+    "summary": "Maximum number of threads allowed for a single query. Value range: 1-128."
+  },
+  "namespaces.single-scan-threads": {
+    "anchor": "namespace__single-scan-threads",
+    "summary": "Maximum number of threads allowed for a single query. Value range: 1-128."
+  },
+  "namespaces.skip-checkpoint": {
+    "anchor": "namespace__skip-checkpoint",
+    "summary": "Exclude this namespace from the node's index checkpoint."
+  },
+  "namespaces.stop-writes-pct": {
+    "anchor": "namespace__stop-writes-pct",
+    "summary": "Disallow writes when memory utilization (tracked under memory_used_bytes) is greater than this specified percentage."
+  },
+  "namespaces.stop-writes-sys-memory-pct": {
+    "anchor": "namespace__stop-writes-sys-memory-pct",
+    "summary": "Aerospike monitors the total amount of system memory in use, including non-Aerospike memory usage. If the amount of system memory in use out of the total system memory becomes greater than the specified percentage, new writes are disallowed."
+  },
+  "namespaces.storage-engine.cache-replica-writes": {
+    "anchor": "namespace__cache-replica-writes",
+    "summary": "Controls whether replica writes are placed into the post-write queue. Setting this true could improve performance in certain situations. It cannot be set true for data-in-memory namespaces."
+  },
+  "namespaces.storage-engine.cold-start-empty": {
+    "anchor": "namespace__cold-start-empty",
+    "summary": "Setting this to true will cause cold start to ignore existing data on drives and start as if empty. Does not affect fast restart."
+  },
+  "namespaces.storage-engine.commit-min-size": {
+    "anchor": "namespace__commit-min-size",
+    "summary": "Minimum size, in bytes, of a disk flush when commit-to-device is enabled. Has to be a power of 2. Can be set as 4K. The default value of 0 will auto-detect the smallest size possible for the device. It is usually recommended to keep the default for this configuration."
+  },
+  "namespaces.storage-engine.commit-to-device": {
+    "anchor": "namespace__commit-to-device",
+    "summary": "Wait for write to flush to disk or pmem before acknowledging the client. Only available for strong-consistency enabled namespaces. If using storage-engine device file storage with commit-to-device set true, it may be useful to set read-page-cache true."
+  },
+  "namespaces.storage-engine.compression": {
+    "anchor": "namespace__compression",
+    "summary": "Use of compression requires the asdb-compression feature-key to be enabled in the feature-key-file, and specifies the algorithm used to compress records on SSD or pmem storage files. For zstd the compression-level can be specified."
+  },
+  "namespaces.storage-engine.compression-acceleration": {
+    "anchor": "namespace__compression-acceleration",
+    "summary": "This parameter sets an acceleration level for LZ4 storage compression. Lower values specify lower acceleration, resulting in higher compression levels and greater CPU usage. The allowable range is 1 - 65537, with a default value of 1, indicating no acceleration and maximum compression. In practice, values greater than 400 result in no compression."
+  },
+  "namespaces.storage-engine.compression-level": {
+    "anchor": "namespace__compression-level",
+    "summary": "The compression level to use with ZSTD compression. Controls the trade-off between compression speed and compression ratio. A higher level value, for example 9, means more efficient but slower compression. A lower level value, for example 1, means less efficient but faster compression. This item should only be specified when using compression zstd."
+  },
+  "namespaces.storage-engine.data-in-memory": {
+    "anchor": "namespace__data-in-memory",
+    "summary": "Keep a copy of all data in memory always."
+  },
+  "namespaces.storage-engine.data-size": {
+    "anchor": "namespace__data-size",
+    "summary": "Specifies the total amount of memory allocated on each node for the in-memory (without storage-backed persistence) namespace. This size is split into eight stripes, each up to 2 TiB. The stripes appear individually in the logs. Configure data-size for each node's capacity. data-size is required, and only allowed, with storage-engine set to memory with no persistence to device or file."
+  },
+  "namespaces.storage-engine.defrag-lwm-pct": {
+    "anchor": "namespace__defrag-lwm-pct",
+    "summary": "Blocks that are less filled in percentage than the specified limit will be marked as eligible to be defragmented."
+  },
+  "namespaces.storage-engine.defrag-queue-min": {
+    "anchor": "namespace__defrag-queue-min",
+    "summary": "Don't defrag unless the queue has this many eligible wblocks."
+  },
+  "namespaces.storage-engine.defrag-sleep": {
+    "anchor": "namespace__defrag-sleep",
+    "summary": "Number of microseconds to sleep after each wblock is defragmented. For storage-engine device in Database 7.1.0 and later, defragmentation instead sleeps this long after reading each segment of size flush-size. For storage-engine memory and storage-engine pmem, the sleep still happens once per wblock."
+  },
+  "namespaces.storage-engine.defrag-startup-minimum": {
+    "anchor": "namespace__defrag-startup-minimum",
+    "summary": "Server needs at least specified amount (in percentage) of free space at startup."
+  },
+  "namespaces.storage-engine.devices": {
+    "anchor": "namespace__device",
+    "summary": "Raw device used to store the namespace."
+  },
+  "namespaces.storage-engine.direct-files": {
+    "anchor": "namespace__direct-files",
+    "summary": "Relevant only for file storage. If using storage-engine pmem, relevant only for shadow file storage. If direct-files is set true, then the odirect and odsync flags are enabled for file IO. This means write-buffers are synchronously written all the way through to the devices under the file system."
+  },
+  "namespaces.storage-engine.disable-odsync": {
+    "anchor": "namespace__disable-odsync",
+    "summary": "If disable-odsync is set true, then the Linux O_DSYNC I/O flag is set false even if direct-files is set true. Disabling O_DSYNC would likely improve performance at a cost of relaxed durability guarantees. See the Buffering and Caching in Aerospike article for further details. Note: disable-odsync and commit-to-device cannot both be set to true."
+  },
+  "namespaces.storage-engine.enable-benchmarks-storage": {
+    "anchor": "namespace__enable-benchmarks-storage",
+    "summary": "Enable histograms for storage access. See the Histograms from Aerospike Logs page for details."
+  },
+  "namespaces.storage-engine.encryption": {
+    "anchor": "namespace__encryption",
+    "summary": "Specifies the algorithm used to generate the data encryption key - aes-128 or aes-256."
+  },
+  "namespaces.storage-engine.encryption-key-file": {
+    "anchor": "namespace__encryption-key-file",
+    "summary": "Specifies a user-supplied encryption key and activates storage encryption. For more information see Configuring Encryption at Rest."
+  },
+  "namespaces.storage-engine.encryption-old-key-file": {
+    "anchor": "namespace__encryption-old-key-file",
+    "summary": "Works together with the encryption-key-file when rotating the storage encryption key. For more information see Configuring Encryption at Rest."
+  },
+  "namespaces.storage-engine.evict-used-pct": {
+    "anchor": "namespace__evict-used-pct",
+    "summary": "Data is evicted if the storage utilization is greater than or equal to this specified percentage."
+  },
+  "namespaces.storage-engine.files": {
+    "anchor": "namespace__file",
+    "summary": "Data file path on rotational disk (using a file system) or pmem (starting with Database 4.8). As of 4.3.0.2, the file may include an optional 'shadow file' as a second argument."
+  },
+  "namespaces.storage-engine.filesize": {
+    "anchor": "namespace__filesize",
+    "summary": "Maximum size for each file storage defined in this namespace. The minimum is 128M and the maximum is 2T. The server doesn't start if filesize is outside that range. Each file starts with an 8M header. If the rest of the file isn't a multiple of 8M, the server rounds filesize down to the nearest 8M boundary and logs a message."
+  },
+  "namespaces.storage-engine.flush-max-ms": {
+    "anchor": "namespace__flush-max-ms",
+    "summary": "Configures the maximum amount of time that a Streaming Write Buffer (SWB) can go without being written to device or pmem storage file. This only becomes relevant for very low or intermittent write rates, since write buffers do get written to device (or pmem) when full. In general, changing this should not be necessary. Minimum 0: Don't do partial flush. Maximum: No limit."
+  },
+  "namespaces.storage-engine.flush-size": {
+    "anchor": "namespace__flush-size",
+    "summary": "Specifies the size of write units for streaming write buffer (SWB) flushes. Must be a power of 2, from 4KiB to 8MiB (The configuration accepts the following values: 4K, 8K, 16K, 32K, 64K, 128K, 256K, 512K, 1M, 2M, 4M, 8M). The flush-size can be configured to match the write-block-size used prior to Database 7.1.0. For most SSDs the ideal value may be 128KiB. Can be modified dynamically up or down."
+  },
+  "namespaces.storage-engine.max-used-pct": {
+    "anchor": "namespace__max-used-pct",
+    "summary": "Disallow writes except deletes, replica writes and migration writes, when the ratio of device_used_bytes to device_total_bytes (with storage-engine device) or the ratio of pmem_used_bytes to pmem_total_bytes (with storage-engine pmem) for the namespace is greater than this specified percentage."
+  },
+  "namespaces.storage-engine.max-write-cache": {
+    "anchor": "namespace__max-write-cache",
+    "summary": "Number of bytes of pending write blocks that the system is allowed to keep before failing writes. The write cache implements a circuit-breaker to throttle excessive writes. Should be multiple of write-block-size. While max-write-cache has no maximum permitted value, the minimum value is 64M which is the default."
+  },
+  "namespaces.storage-engine.min-avail-pct": {
+    "anchor": "namespace__min-avail-pct",
+    "summary": "Disallow writes except deletes, replica writes and migration writes when device_available_pct on one of the devices or pmem files configured for the namespace is below this specified percentage."
+  },
+  "namespaces.storage-engine.post-write-cache": {
+    "anchor": "namespace__post-write-cache",
+    "summary": "The amount of bytes per-device used to cache the recently written write-blocks of this namespace. Should be a multiple of 8MiB, and has a default value of 256MiB."
+  },
+  "namespaces.storage-engine.post-write-queue": {
+    "anchor": "namespace__post-write-queue",
+    "summary": "Removed in Database 7.1.0. Use post-write-cache."
+  },
+  "namespaces.storage-engine.read-page-cache": {
+    "anchor": "namespace__read-page-cache",
+    "summary": "If true, disables the odirect and odsync flags during read transactions. This allows the OS to leverage page cache and can help with latencies for some workload types. Test changes to this setting on a single node prior to rolling out in production. Do not set this configuration to true for namespaces with data-in-memory set to true."
+  },
+  "namespaces.storage-engine.scheduler-mode": {
+    "anchor": "namespace__scheduler-mode",
+    "summary": "Optional I/O scheduler for non-NVMe drives (SSD or HDD)."
+  },
+  "namespaces.storage-engine.serialize-tomb-raider": {
+    "anchor": "namespace__serialize-tomb-raider",
+    "summary": "Prevent tomb raids in different namespaces from running concurrently."
+  },
+  "namespaces.storage-engine.sindex-startup-device-scan": {
+    "anchor": "namespace__sindex-startup-device-scan",
+    "summary": "At startup, build secondary indexes by scanning devices."
+  },
+  "namespaces.storage-engine.stop-writes-avail-pct": {
+    "anchor": "namespace__stop-writes-avail-pct",
+    "summary": "Disallow writes except deletes, replica writes and migration writes when data_avail_pct on one of the devices or pmem files or memory storage configured for the namespace is below this specified percentage."
+  },
+  "namespaces.storage-engine.stop-writes-used-pct": {
+    "anchor": "namespace__stop-writes-used-pct",
+    "summary": "Disallow writes except deletes, durable deletes, replica writes, and migration writes when the ratio of data_used_bytes to data_total_bytes for the namespace is greater than or equal to this specified percentage."
+  },
+  "namespaces.storage-engine.tomb-raider-sleep": {
+    "anchor": "namespace__tomb-raider-sleep",
+    "summary": "Number of microseconds to sleep in between large block reads on disk or pmem storage files. Default is 1 ms (1000µs), max 4,294,967,296 µs."
+  },
+  "namespaces.storage-engine.write-block-size": {
+    "anchor": "namespace__write-block-size",
+    "summary": "Removed as a configuration parameter in Database 7.1.0, as the write-blocks for all storage-engine types are hardcoded to 8MiB. Use max-record-size, flush-size, and post-write-cache to limit the max record size to a value up to 8MiB. In database 7.0.0, storage-engine memory has write-block size hard-coded to 8MiB."
+  },
+  "namespaces.strong-consistency": {
+    "anchor": "namespace__strong-consistency",
+    "summary": "Set the namespace to Strong Consistency mode to favor consistency over availability. Allows linearized reads to be enabled. See the Configuring strong consistency and Consistency Management pages for further details."
+  },
+  "namespaces.strong-consistency-allow-expunge": {
+    "anchor": "namespace__strong-consistency-allow-expunge",
+    "summary": "When set to true, allows non-durable deletes to be used with strong-consistency. Expunges are not 'consistent'."
+  },
+  "namespaces.tomb-raider-eligible-age": {
+    "anchor": "namespace__tomb-raider-eligible-age",
+    "summary": "Number of seconds to retain a tombstone, even though it's discovered to be safe to remove. This is to protect a cluster from older records to be re-introduced after a node that was out of the cluster for some time joins the cluster back. If a node was out of a cluster for longer than the tomb-raider-eligible-age, it should have all of its data removed before being brought back in the cluster."
+  },
+  "namespaces.tomb-raider-period": {
+    "anchor": "namespace__tomb-raider-period",
+    "summary": "Minimum amount of time, in seconds, between tomb-raider runs. Default is 1 day."
+  },
+  "namespaces.tomb-raider-unmark-threads": {
+    "anchor": "namespace__tomb-raider-unmark-threads",
+    "summary": "Controls the maximum number of threads used during the unmark phase of the tomb raider. In that phase the server sweeps all storage devices to find live records and clears (unmarks) cenotaph flags for records that still have data on disk. By default (0), the server uses one thread per device or memory stripe, which can create high I/O and CPU pressure when many devices are configured."
+  },
+  "namespaces.transaction-pending-limit": {
+    "anchor": "namespace__transaction-pending-limit",
+    "summary": "Maximum pending transactions that can be queued up to work on the same key. A value of 0 removes the limit (unlimited), and a value of 1 will allow a maximum of 1 transaction to be queued up in the rw-hash behind a transaction that is already in progress."
+  },
+  "namespaces.truncate-threads": {
+    "anchor": "namespace__truncate-threads",
+    "summary": "The number of dedicated threads each truncate job will create in the namespace. Minimum is 1, maximum is 128. If a truncated set has a set index, this will be used and should speed up the job significantly. However, if the set contains any tombstones at the beginning of the job, the set index cannot be used because set indexes do not include tombstones."
+  },
+  "namespaces.write-commit-level-override": {
+    "anchor": "namespace__write-commit-level-override",
+    "summary": "When set to all or master (AKA \"fire and forget\"), overrides the client-specified commit-level policy for write transactions to this namespace."
+  },
+  "namespaces.xdr-bin-tombstone-ttl": {
+    "anchor": "namespace__xdr-bin-tombstone-ttl",
+    "summary": "If bin-policy is set to ship changed bins (policies other than the default all), bin deletions will create bin tombstones. This parameter specifies the time-to-live (in seconds) for those bin tombstones. 0 means never expire. Bin tombstones whose TTL expired will be removed only on a subsequent write operation on the record."
+  },
+  "namespaces.xdr-tomb-raider-period": {
+    "anchor": "namespace__xdr-tomb-raider-period",
+    "summary": "Minimum amount of time, in seconds, between xdr-tomb-raider runs. Default is 120 seconds. This only applies to xdr_tombstones and not regular tombstones from durable deletes. Setting xdr-tomb-raider-period to a value of 0 will deactivate the xdr-tomb-raider."
+  },
+  "namespaces.xdr-tomb-raider-threads": {
+    "anchor": "namespace__xdr-tomb-raider-threads",
+    "summary": "The number of dedicated threads used by the xdr-tomb-raider to clear xdr_tombstones."
+  },
+  "network.admin.addresses": {
+    "anchor": "network__admin__address",
+    "summary": "IP address at which the server listens (binds) for non‑secured (non‑TLS) admin connections."
+  },
+  "network.admin.disable-localhost": {
+    "anchor": "network__admin__disable-localhost",
+    "summary": "When set true, the service will not listen on localhost."
+  },
+  "network.admin.port": {
+    "anchor": "network__admin__port",
+    "summary": "Port that is not secured (non‑TLS) at which the server listens for admin client connections."
+  },
+  "network.admin.tls-addresses": {
+    "anchor": "network__admin__tls-address",
+    "summary": "IP address at which the server listens (binds) for secured (TLS) admin connections."
+  },
+  "network.admin.tls-authenticate-client": {
+    "anchor": "network__admin__tls-authenticate-client",
+    "summary": ""
+  },
+  "network.admin.tls-name": {
+    "anchor": "network__admin__tls-name",
+    "summary": "Specifies which TLS parameters to use for the given context's TLS connections."
+  },
+  "network.admin.tls-port": {
+    "anchor": "network__admin__tls-port",
+    "summary": "Port that is TLS enabled at which the server listens for admin client connections."
+  },
+  "network.fabric.addresses": {
+    "anchor": "network__address",
+    "summary": "IP address of an interface handling traffic for a network sub-context."
+  },
+  "network.fabric.channel-bulk-fds": {
+    "anchor": "network__channel-bulk-fds",
+    "summary": "Number of bulk channel sockets to open to each neighbor node. Twice this number of sockets per neighbor will be opened since the neighbor nodes will open the same number of sockets back to this node."
+  },
+  "network.fabric.channel-bulk-recv-threads": {
+    "anchor": "network__channel-bulk-recv-threads",
+    "summary": "Number of threads processing intra-cluster messages arriving through the bulk channel. This channel is used for record migrations during rebalance."
+  },
+  "network.fabric.channel-ctrl-fds": {
+    "anchor": "network__channel-ctrl-fds",
+    "summary": "Number of control channel sockets to open to each neighbor node. Twice this number of sockets per neighbor will be opened since the neighbor nodes will open the same number of sockets back to this node."
+  },
+  "network.fabric.channel-ctrl-recv-threads": {
+    "anchor": "network__channel-ctrl-recv-threads",
+    "summary": "Number of threads processing intra-cluster messages arriving through the control channel. This channel distributes cluster membership change events as well as partition migration control messages."
+  },
+  "network.fabric.channel-meta-fds": {
+    "anchor": "network__channel-meta-fds",
+    "summary": "Number of meta channel sockets to open to each neighbor node. Twice this number of sockets per neighbor will be opened since the neighbor nodes will open the same number of sockets back to this node."
+  },
+  "network.fabric.channel-meta-recv-threads": {
+    "anchor": "network__channel-meta-recv-threads",
+    "summary": "Number of threads processing intra-cluster messages arriving through the meta channel. This channel distributes System Meta Data (SMD) after cluster change events."
+  },
+  "network.fabric.channel-rw-fds": {
+    "anchor": "network__channel-rw-fds",
+    "summary": "Number of read/write channel sockets to open to each neighbor node. Twice this number of sockets per neighbor will be opened since the neighbor nodes will open the same number of sockets back to this node."
+  },
+  "network.fabric.channel-rw-recv-pools": {
+    "anchor": "network__channel-rw-recv-pools",
+    "summary": "Number of thread pools for the fabric rw (read/write) receive channel. Each thread pool has one epoll instance (Linux system call for scalable I/O event notification)."
+  },
+  "network.fabric.channel-rw-recv-threads": {
+    "anchor": "network__channel-rw-recv-threads",
+    "summary": "Number of threads processing intra-cluster messages arriving through the rw (read/write) channel. This channel is used for replica writes, proxies, duplicate resolution, and various other intra-cluster single-record commands."
+  },
+  "network.fabric.keepalive-enabled": {
+    "anchor": "network__keepalive-enabled",
+    "summary": "Enables the nodes to send keep-alive messages to each other."
+  },
+  "network.fabric.keepalive-intvl": {
+    "anchor": "network__keepalive-intvl",
+    "summary": "Interval in seconds between successive keep-alive packets."
+  },
+  "network.fabric.keepalive-probes": {
+    "anchor": "network__keepalive-probes",
+    "summary": "Maximum number of keep-alive packets the node sends succession before declaring the socket dead."
+  },
+  "network.fabric.keepalive-time": {
+    "anchor": "network__keepalive-time",
+    "summary": "Time in seconds from the last user data packet sent on the socket before sending the first keep-alive packet."
+  },
+  "network.fabric.latency-max-ms": {
+    "anchor": "network__latency-max-ms",
+    "summary": "Maximum latency in milliseconds between nodes that the clustering system will tolerate. Used to derive the quantum interval, which helps to determine cluster reformation time after cluster event. Increasing this value can increase the amount of time it takes for a new cluster to form."
+  },
+  "network.fabric.port": {
+    "anchor": "network__port",
+    "summary": "Port for inter-node communication within a cluster."
+  },
+  "network.fabric.recv-rearm-threshold": {
+    "anchor": "network__recv-rearm-threshold",
+    "summary": "Fabric connection receive high-water mark, in bytes. Once a fabric connection has received this many bytes without yielding, its socket is re-armed for the next receive event rather than continuing to read in a tight loop. Used to tune throughput versus fairness/latency for internal cluster (fabric) traffic across connections."
+  },
+  "network.fabric.send-threads": {
+    "anchor": "network__send-threads",
+    "summary": "Number of intra-node send threads to be used. The send-threads operate across all fabric channels."
+  },
+  "network.fabric.tls-addresses": {
+    "anchor": "network__tls-address",
+    "summary": "Bind address for TLS, the IP address at which the server listens for client connections, heartbeat connections or fabric connections (based on the subcontext this is set at). Similar to address when not using TLS. Will default to any if not set."
+  },
+  "network.fabric.tls-name": {
+    "anchor": "network__tls-name",
+    "summary": "Specifies which TLS parameters to use for the given context's TLS connections. The TLS parameters are configured under the matching tls sub-stanza. This also implicitly specifies the TLS name the node will present on incoming client connections. See TLS Name Clarification for details."
+  },
+  "network.fabric.tls-port": {
+    "anchor": "network__tls-port",
+    "summary": "Port that is TLS enabled at which the server listens for client connections, heartbeat connections or fabric connections based on the subcontext this is set to."
+  },
+  "network.heartbeat.addresses": {
+    "anchor": "network__address",
+    "summary": "IP address of an interface handling traffic for a network sub-context."
+  },
+  "network.heartbeat.connect-timeout-ms": {
+    "anchor": "network__connect-timeout-ms",
+    "summary": "Node connection timeout within the cluster, in milliseconds. This timeout also applies to establishing and accepting TLS connections."
+  },
+  "network.heartbeat.interval": {
+    "anchor": "network__interval",
+    "summary": "Interval in milliseconds between which heartbeats are sent. interval can be set to a minimum value of 50 and a maximum of 600000 (10 minutes)."
+  },
+  "network.heartbeat.mesh-seed-address-ports": {
+    "anchor": "network__mesh-seed-address-port",
+    "summary": "Mesh address (host-name or IP) and port info for seed server(s). These are other addresses from the cluster that Aerospike will bootstrap from. A new line is required for each additional boot strap. Applies only when mode is mesh."
+  },
+  "network.heartbeat.mode": {
+    "anchor": "network__mode",
+    "summary": "In case of multicast, all cluster nodes must be in the same subnet. Multicast support is deprecated. Switch to mesh.”"
+  },
+  "network.heartbeat.mtu": {
+    "anchor": "network__mtu",
+    "summary": "For the underlying network, returns the maximum transmission unit (MTU) detected by the heartbeat system."
+  },
+  "network.heartbeat.multicast-groups": {
+    "anchor": "network__multicast-group",
+    "summary": "IP address for cluster-state heartbeat communication over multicast."
+  },
+  "network.heartbeat.multicast-ttl": {
+    "anchor": "network__multicast-ttl",
+    "summary": "TTL for multicast packets."
+  },
+  "network.heartbeat.protocol": {
+    "anchor": "network__protocol",
+    "summary": "Heartbeat protocol version to be used by cluster. Use v3 or none. Protocol can only be changed on all nodes at once."
+  },
+  "network.heartbeat.timeout": {
+    "anchor": "network__timeout",
+    "summary": "Number of missing heartbeats after which the remote node will be declared dead. Values lower than 3 are not allowed as this would potentially lead to very frequent timeout which could destabilize a cluster."
+  },
+  "network.heartbeat.tls-addresses": {
+    "anchor": "network__tls-address",
+    "summary": "Bind address for TLS, the IP address at which the server listens for client connections, heartbeat connections or fabric connections (based on the subcontext this is set at). Similar to address when not using TLS. Will default to any if not set."
+  },
+  "network.heartbeat.tls-mesh-seed-address-ports": {
+    "anchor": "network__tls-mesh-seed-address-port",
+    "summary": "TLS mesh address (host-name or IP) and port info for seed server(s). These are other addresses from the cluster that Aerospike will bootstrap from. A new line is required for each additional boot strap. Applies only when mode is mesh."
+  },
+  "network.heartbeat.tls-name": {
+    "anchor": "network__tls-name",
+    "summary": "Specifies which TLS parameters to use for the given context's TLS connections. The TLS parameters are configured under the matching tls sub-stanza. This also implicitly specifies the TLS name the node will present on incoming client connections. See TLS Name Clarification for details."
+  },
+  "network.heartbeat.tls-port": {
+    "anchor": "network__tls-port",
+    "summary": "Port that is TLS enabled at which the server listens for client connections, heartbeat connections or fabric connections based on the subcontext this is set to."
+  },
+  "network.service.access-addresses": {
+    "anchor": "network__access-address",
+    "summary": "An access address is announced to clients so they can connect to the cluster."
+  },
+  "network.service.access-port": {
+    "anchor": "network__access-port",
+    "summary": "Port number associated with access-address. If not specified, it defaults to the port value in the service stanza."
+  },
+  "network.service.addresses": {
+    "anchor": "network__address",
+    "summary": "IP address of an interface handling traffic for a network sub-context."
+  },
+  "network.service.alternate-access-addresses": {
+    "anchor": "network__alternate-access-address",
+    "summary": "Can be used to choose a specific IP address or DNS name that will be published as an alternate list for clients to connect (other than the one based on address and access-address). Prior to Database 5.0.0, XDR can make use of this by specifying dc-use-alternate-services true. Starting with Database 5.0.0, use use-alternate-access-address."
+  },
+  "network.service.alternate-access-port": {
+    "anchor": "network__alternate-access-port",
+    "summary": "Port number associated with alternate-access-address. If not specified, it defaults to the access-port value."
+  },
+  "network.service.disable-localhost": {
+    "anchor": "network__disable-localhost",
+    "summary": "When set true, the service will not listen on localhost."
+  },
+  "network.service.tls-access-addresses": {
+    "anchor": "network__tls-access-address",
+    "summary": "TLS equivalent of access-address."
+  },
+  "network.service.tls-access-port": {
+    "anchor": "network__tls-access-port",
+    "summary": "Transport Layer Security (TLS) equivalent of access-port."
+  },
+  "network.service.tls-addresses": {
+    "anchor": "network__tls-address",
+    "summary": "Bind address for TLS, the IP address at which the server listens for client connections, heartbeat connections or fabric connections (based on the subcontext this is set at). Similar to address when not using TLS. Will default to any if not set."
+  },
+  "network.service.tls-alternate-access-addresses": {
+    "anchor": "network__tls-alternate-access-address",
+    "summary": "TLS equivalent of alternate-access-address."
+  },
+  "network.service.tls-alternate-access-port": {
+    "anchor": "network__tls-alternate-access-port",
+    "summary": "TLS equivalent of alternate-access-port. If not specified, it defaults to the tls-access-port value."
+  },
+  "network.service.tls-authenticate-client": {
+    "anchor": "network__tls-authenticate-client",
+    "summary": "The TLS authentication mode you want to run the server with in regards to the service (Client connections). See the TLS Configuration Manual for further details. Multiple tls-authenticate-client directives can be specified."
+  },
+  "network.service.tls-name": {
+    "anchor": "network__tls-name",
+    "summary": "Specifies which TLS parameters to use for the given context's TLS connections. The TLS parameters are configured under the matching tls sub-stanza. This also implicitly specifies the TLS name the node will present on incoming client connections. See TLS Name Clarification for details."
+  },
+  "network.service.tls-port": {
+    "anchor": "network__tls-port",
+    "summary": "Port that is TLS enabled at which the server listens for client connections, heartbeat connections or fabric connections based on the subcontext this is set to."
+  },
+  "network.tls.ca-file": {
+    "anchor": "network__ca-file",
+    "summary": "Path to the CA file used for mutual authentication, intra-node TLS peer verification, or XDR peer verification. At least one of ca-file or ca-path is required in those modes. You may configure both. Trust anchors from ca-file and ca-path are combined. A peer is accepted if its chain validates against any trusted root from either source."
+  },
+  "network.tls.ca-path": {
+    "anchor": "network__ca-path",
+    "summary": "Path to a directory of trusted CA certificates used for mutual authentication, intra-node TLS peer verification, or XDR peer verification. At least one of ca-file or ca-path is required in those modes. You may configure both. Trust anchors from ca-file and ca-path are combined. A peer is accepted if its chain validates against any trusted root from either source."
+  },
+  "network.tls.cert-blacklist": {
+    "anchor": "network__cert-blacklist",
+    "summary": "Path to the file containing rogue certificates serial numbers. Use this to revoke or blacklist rogue certificates. The file should contain the serial numbers of the certificates to be blacklisted, one per line. Since Database 7.1.0, blacklist file is periodically refreshed based on tls-refresh-period configuration value."
+  },
+  "network.tls.cert-file": {
+    "anchor": "network__cert-file",
+    "summary": "Path to the TLS certificate when TLS is enabled. In Database 7.1.0 and later, file-based as well as external Secret Manager-based TLS certificates are refreshed periodically using tls-refresh-period configuration. Prior to Database 7.1.0, only file-based certificates automatically reload on subsequent connections if the file itself changes."
+  },
+  "network.tls.cipher-suite": {
+    "anchor": "network__cipher-suite",
+    "summary": "Ciphers and suites this stanza allows. When unset, the node uses the OpenSSL defaults, usually ALL:!aNULL:!eNULL for TLS 1.2. The value is a colon-separated list and can mix TLS 1.2 cipher names and TLS 1.3 suite names. Each version uses the names that apply to it. A value with no TLS 1.3 names leaves TLS 1.3 on its default suites."
+  },
+  "network.tls.key-file": {
+    "anchor": "network__key-file",
+    "summary": "Path to the TLS key file when TLS is enabled. Starting with Database 7.1.0, file-based as well as external Secret Manager-based TLS certificates are refreshed periodically using tls-refresh-period. Prior to Database 7.1.0, only file-based TLS certificates automatically reload on subsequent connections if the file itself changes."
+  },
+  "network.tls.key-file-password": {
+    "anchor": "network__key-file-password",
+    "summary": "Password for the key-file. This parameter's value must follow one of these formats. Prefixes file:, env:, env-b64:, vault:, and secrets: are literal strings."
+  },
+  "network.tls.pki-user-append-ou": {
+    "anchor": "network__pki-user-append-ou",
+    "summary": "Defines how to derive the username for PKI authentication."
+  },
+  "network.tls.protocols": {
+    "anchor": "network__protocols",
+    "summary": "TLS protocol versions to include. The default is TLSv1.2. Separate versions with commas. A version without a prefix sets the list, and + or - adds or removes a version. A version without a prefix after the list is set, such as TLSv1.3 in TLSv1.2,TLSv1.3, stops startup. all means TLS 1.0, 1.1, and 1.2."
+  },
+  "security.default-password-file": {
+    "anchor": "security__default-password-file",
+    "summary": "A path or an optional prefix, such as env: or secrets: to specify where to fetch the initial password for the default admin user. If not configured, the old default password “admin” is used."
+  },
+  "security.enable-ldap": {
+    "anchor": "security__enable-ldap",
+    "summary": "Enables LDAP. See the LDAP Configuration documentation for further details."
+  },
+  "security.enable-quotas": {
+    "anchor": "security__enable-quotas",
+    "summary": "Enables read and write rate quotas to limit transaction rates. Quotas can be added to roles, and users assigned such roles are restricted according to the associated quotas."
+  },
+  "security.enable-security": {
+    "anchor": "security__enable-security",
+    "summary": "Enables Access Control (ACL). See Configuring Access Control in EE and FE for further details."
+  },
+  "security.ldap-login-threads": {
+    "anchor": "security__ldap-login-threads",
+    "summary": "Number of threads to use for LDAP logins."
+  },
+  "security.ldap.disable-tls": {
+    "anchor": "security__disable-tls",
+    "summary": "Whether or not to disable the use of TLS for LDAP server connections"
+  },
+  "security.ldap.login-threads": {
+    "anchor": "security__login-threads",
+    "summary": "Number of threads to use for LDAP logins."
+  },
+  "security.ldap.polling-period": {
+    "anchor": "security__polling-period",
+    "summary": "How frequently (in seconds) to query the LDAP server for user group membership information. Allowable range is 0 to 86400 (24 hours). A value of 0 means do not poll."
+  },
+  "security.ldap.query-base-dn": {
+    "anchor": "security__query-base-dn",
+    "summary": "Distinguished name of the LDAP directory entry at which to begin the search when querying for a user's group membership information."
+  },
+  "security.ldap.query-user-dn": {
+    "anchor": "security__query-user-dn",
+    "summary": "Distinguished name of the user designated for user group membership queries."
+  },
+  "security.ldap.query-user-password-file": {
+    "anchor": "security__query-user-password-file",
+    "summary": "Clear text password of the user specified for user group membership queries."
+  },
+  "security.ldap.role-query-base-dn": {
+    "anchor": "security__role-query-base-dn",
+    "summary": "If specified uses this value as the base dn when performing the role queries."
+  },
+  "security.ldap.role-query-patterns": {
+    "anchor": "security__role-query-pattern",
+    "summary": "Format for the search filter to use when querying for a user's group membership information. The substitutions for username, ${un}, and distinguished name, ${dn} will be replaced by the actual username and the actual user’s full distinguished name when constructing the search filter."
+  },
+  "security.ldap.role-query-search-ou": {
+    "anchor": "security__role-query-search-ou",
+    "summary": "Whether to look for a user's group membership information in the organizational unit entries of the user's LDAP distinguished name"
+  },
+  "security.ldap.server": {
+    "anchor": "security__server",
+    "summary": "Name of the LDAP server to use. Multiple servers can be specified using a comma-delimited string without white-space."
+  },
+  "security.ldap.session-ttl": {
+    "anchor": "security__session-ttl",
+    "summary": "The lifetime, in seconds, of an access token. A TCP connection attempt fails if using an expired token, and the client must log in again to get a fresh token. The allowable TTL range is 120 (2 minutes) to 864000 (10 days). As part of the login response, the server sends a session token expiration timestamp to the client at login."
+  },
+  "security.ldap.tls-ca-file": {
+    "anchor": "security__tls-ca-file",
+    "summary": "Path to the CA certificate file used for validating TLS connections to the LDAP server. Includes filename, e.g. /path/to/CA/cert/filename."
+  },
+  "security.ldap.token-hash-method": {
+    "anchor": "security__token-hash-method",
+    "summary": "Hash algorithm to use when generating the HMAC for access tokens. Currently supported algorithms are sha-256 and sha-512."
+  },
+  "security.ldap.user-dn-pattern": {
+    "anchor": "security__user-dn-pattern",
+    "summary": "Format for the distinguished name of the LDAP directory entry to use when binding to the LDAP server for user authentication. ${un} should be placed in this string to specify where the user ID is inserted when constructing the distinguished name."
+  },
+  "security.ldap.user-query-pattern": {
+    "anchor": "security__user-query-pattern",
+    "summary": "Format for the search filter to use when querying for a user's distinguished name.${un} should be placed in this string to specify where the user ID is inserted when constructing the distinguished name."
+  },
+  "security.log.report-authentication": {
+    "anchor": "security__report-authentication",
+    "summary": "Set to true to report successful authentications in aerospike.log."
+  },
+  "security.log.report-data-op": {
+    "anchor": "security__report-data-op",
+    "summary": "Set this to report on data transactions for a namespace (and optionally a set). Report transactions in aerospike.log."
+  },
+  "security.log.report-data-op-role": {
+    "anchor": "security__report-data-op-role",
+    "summary": "Set this to report on data transactions for all users having a given role. Report transactions in aerospike.log."
+  },
+  "security.log.report-data-op-user": {
+    "anchor": "security__report-data-op-user",
+    "summary": "Set this to report on data transactions for a given user. Report transactions in aerospike.log."
+  },
+  "security.log.report-sys-admin": {
+    "anchor": "security__report-sys-admin",
+    "summary": "Set to true to report systems administration operations in aerospike.log."
+  },
+  "security.log.report-user-admin": {
+    "anchor": "security__report-user-admin",
+    "summary": "Set to true to report successful user administration operations in aerospike.log."
+  },
+  "security.log.report-violation": {
+    "anchor": "security__report-violation",
+    "summary": "Set to true to report security violations in aerospike.log."
+  },
+  "security.privilege-refresh-period": {
+    "anchor": "security__privilege-refresh-period",
+    "summary": "Frequency in seconds with which the node verifies permissions for active client connections."
+  },
+  "security.session-ttl": {
+    "anchor": "security__session-ttl",
+    "summary": "The lifetime, in seconds, of an access token. A TCP connection attempt fails if using an expired token, and the client must log in again to get a fresh token. The allowable TTL range is 120 (2 minutes) to 864000 (10 days). As part of the login response, the server sends a session token expiration timestamp to the client at login."
+  },
+  "security.tps-weight": {
+    "anchor": "security__tps-weight",
+    "summary": "A number indicating how much smoothing to do when maintaining transactions per second (tps) values for enforcing quotas. Smoothing makes the system less responsive to brief spikes in transaction rates, so that the more smoothing is used, the less likely it is that a brief spike in transactions greater than a user's quota will result in a violation."
+  },
+  "service.advertise-ipv6": {
+    "anchor": "service__advertise-ipv6",
+    "summary": "Requires heartbeat v3. Set to true in order enable IPv6."
+  },
+  "service.auto-pin": {
+    "anchor": "service__auto-pin",
+    "summary": "This configuration controls the different options for CPU pinning. When using this configuration prior to Database 4.7.0, neither service-threads, nor transaction-queues may be configured in the configuration file; both will default to the number of CPUs. With Aerospike 4.7.0+, service-threads can be configured, but must be a multiple of the number of CPUs, if this configuration is in effect."
+  },
+  "service.batch-index-threads": {
+    "anchor": "service__batch-index-threads",
+    "summary": "Number of batch index response worker threads. This is set by default to the number of CPU cores available. Each thread has its own queue. These threads only handle sending back batch response buffers to the client using sockets. Setting this parameter to 0 disables batch commands. Config file value range: 1-256 (a value of 0 can be set dynamically)."
+  },
+  "service.batch-max-buffers-per-queue": {
+    "anchor": "service__batch-max-buffers-per-queue",
+    "summary": "Number of 128 KiB response buffers allowed in each batch index queue before it is marked as full. A batch index queue (one per batch-index-threads) can have more than batch-max-buffers-per-queue buffers but it will not receive any new batch until it gets less than that number."
+  },
+  "service.batch-max-requests": {
+    "anchor": "service__batch-max-requests",
+    "summary": "Max number of keys allowed per node. Limits the number of sub-requests per batch transaction. The default value of 0 means there is no limit."
+  },
+  "service.batch-max-unused-buffers": {
+    "anchor": "service__batch-max-unused-buffers",
+    "summary": "Max number of 128 KiB response buffers allowed in the unused buffer pool for reuse by any response thread. If the limit is reached, completed buffers will be destroyed at the end of the batch request. For large batch workloads, it may be advisable to increase this configuration parameter to avoid unnecessary destruction and recreation of buffers, which would impact CPU load."
+  },
+  "service.batch-without-digests": {
+    "anchor": "service__batch-without-digests",
+    "summary": "If set to true, digests are not included in batch responses."
+  },
+  "service.cgroup-mem-tracking": {
+    "anchor": "service__cgroup-mem-tracking",
+    "summary": "When enabled, stop-writes memory calculations (stop-writes-sys-memory-pct, free-mem-pct, free-mem-kbytes) use control group (cgroup) memory limits instead of host /proc/meminfo. This is critical for containerized deployments where the host has far more RAM than the control group (cgroup) allows."
+  },
+  "service.cluster-name": {
+    "anchor": "service__cluster-name",
+    "summary": "Mandatory in Database 7.0.0 and later. Maximum 63 characters. Node can only join a cluster with a matching cluster-name. Clients must provide matching cluster name. Configuration file of a new node must specify a non-null cluster name or node will not start."
+  },
+  "service.debug-allocations": {
+    "anchor": "service__debug-allocations",
+    "summary": "Options for debugging memory allocations on the server."
+  },
+  "service.disable-udf-execution": {
+    "anchor": "service__disable-udf-execution",
+    "summary": "Completely disallow the execution of User-Defined Functions (UDFs)."
+  },
+  "service.enable-benchmarks-fabric": {
+    "anchor": "service__enable-benchmarks-fabric",
+    "summary": "Enable histograms for fabric. See the Histograms from Aerospike Logs page for details."
+  },
+  "service.enable-benchmarks-wire-compression": {
+    "anchor": "service__enable-benchmarks-wire-compression",
+    "summary": "Enable codec profiling counters for wire compression. When true, the server records per-call counts and cumulative CPU time for the wire-compression codec, so you can weigh the bandwidth these settings save against the CPU they cost. Leave it off in steady state; turn it on while you are tuning."
+  },
+  "service.enable-health-check": {
+    "anchor": "service__enable-health-check",
+    "summary": "Monitors the health of a cluster and attempts to identity potential outlier nodes. Helpful if there is a suspicion of a node under performing and impacting the overall cluster. This does not replace regular monitoring and alerting for a cluster but rather augments it. This has to be explicitly enabled on all the nodes for best results. See the health-stats and health-outliers commands."
+  },
+  "service.enable-hist-info": {
+    "anchor": "service__enable-hist-info",
+    "summary": "Enable histograms for info protocol transactions. See the Histograms from Aerospike Logs page for details."
+  },
+  "service.enforce-best-practices": {
+    "anchor": "service__enforce-best-practices",
+    "summary": "When set to true, Aerospike startup fails if any of the best practices checks are violated. When set to false, Aerospike continues to start up and logs a warning for each failed best practice. It also sets the failed_best_practices metric to true and adds the name of the failed best practices to the output of the best-practices info command."
+  },
+  "service.enforce-fips": {
+    "anchor": "service__enforce-fips",
+    "summary": "Makes a node refuse to start unless its host is in FIPS mode."
+  },
+  "service.error-details-max-verbosity": {
+    "anchor": "service__error-details-max-verbosity",
+    "summary": "Caps the error-detail verbosity that clients can request on database operations."
+  },
+  "service.feature-key-file": {
+    "anchor": "service__feature-key-file",
+    "summary": "Specifies the feature-key file needed to start up Enterprise Edition and Standard Edition server nodes."
+  },
+  "service.feature-key-files": {
+    "anchor": "service__feature-key-file",
+    "summary": "Specifies the feature-key file needed to start up Enterprise Edition and Standard Edition server nodes."
+  },
+  "service.group": {
+    "anchor": "service__group",
+    "summary": "This configuration parameter is ignored when running with --fgdaemon or --foreground which is the way that the server is started on all current deployments using systemd or containers. See Configure Aerospike to run as non-root."
+  },
+  "service.hist-track-back": {
+    "anchor": "service__hist-track-back",
+    "summary": "Total time span in seconds over which to cache data. This serves as a flag to enable/disable histograms. The reported track-back value can change at the generated namespace hist-track-back due to rounding based on the slice size. When the histogram is started, its number of rows is computed based on integer division of 'back' / 'slice'."
+  },
+  "service.hist-track-slice": {
+    "anchor": "service__hist-track-slice",
+    "summary": "Period in seconds at which to cache histogram data."
+  },
+  "service.hist-track-thresholds": {
+    "anchor": "service__hist-track-thresholds",
+    "summary": "Comma-separated bucket (ms) values to track, must be powers of 2."
+  },
+  "service.indent-allocations": {
+    "anchor": "service__indent-allocations",
+    "summary": "Extra option for debug-allocations which enables detection of all double frees."
+  },
+  "service.index-checkpoint-path": {
+    "anchor": "service__index-checkpoint-path",
+    "summary": "Absolute path to a single node-wide directory holding this node's index checkpoints, a durable copy of its shared memory. Beneath it asd creates a directory named for the node's node-id in lowercase hexadecimal, with mode 0700, and one subdirectory per checkpointed namespace under that: PATH/NODE-ID/NAMESPACE."
+  },
+  "service.info-max-ms": {
+    "anchor": "service__info-max-ms",
+    "summary": "info-max-ms checks info transactions for timeout after they are popped from the info transaction queue. The default value is 10000 milliseconds. The minimum is 500 ms, maximum 10000 ms."
+  },
+  "service.info-threads": {
+    "anchor": "service__info-threads",
+    "summary": "Number of threads to create to process info requests. This configuration is static in releases prior to 4.5.2. Maximum allowed value is 256 for Database 4.5.2 and later. Value range: 1-256."
+  },
+  "service.keep-caps-ssd-health": {
+    "anchor": "service__keep-caps-ssd-health",
+    "summary": "If true, enables non-root Aerospike users to keep permissions necessary to report (NVMe) device health. Currently, only 'age' is returned."
+  },
+  "service.log-local-time": {
+    "anchor": "service__log-local-time",
+    "summary": "By default, Aerospike server logs have a time stamp in GMT. Set this configuration to true to set logs to have local time stamp (also displays an offset to GMT)."
+  },
+  "service.log-millis": {
+    "anchor": "service__log-millis",
+    "summary": "Set this to true in order to get millisecond timestamps in the log file."
+  },
+  "service.max-backup-threads": {
+    "anchor": "service__max-backup-threads",
+    "summary": "The total number of threads that running backup jobs can hold on a node. Each job's share is its backup-worker-threads plus its backup-upload-threads. With the default thread counts, a job needs 40 threads, so the default value fits six jobs. The principal node refuses a backup command whose share does not fit in the threads still free."
+  },
+  "service.max-restore-threads": {
+    "anchor": "service__max-restore-threads",
+    "summary": "The total number of threads that running restore jobs can hold on a node, for cold and fuzzy restores together. Each job's share is its restore-download-threads plus its restore-worker-threads. With the default thread counts, a job needs 40 threads, so the default value fits six jobs. The principal node refuses a restore command whose share does not fit in the threads still free."
+  },
+  "service.microsecond-histograms": {
+    "anchor": "service__microsecond-histograms",
+    "summary": "Set the granularity of histograms to microseconds instead of the default milliseconds. For the auto enabled histograms, this configuration is static and nodes have to be restarted."
+  },
+  "service.migrate-fill-delay": {
+    "anchor": "service__migrate-fill-delay",
+    "summary": "Number of seconds to delay before starting 'fill' migrations. For Available mode (AP), fill migrations are migrations that are going to a node that didn't own a partition to be migrated. For strong-consistency, these are migrations that are going to a non-roster-replica."
+  },
+  "service.migrate-max-num-incoming": {
+    "anchor": "service__migrate-max-num-incoming",
+    "summary": "Maximum number of partitions a node can be receiving records from at any given time. The default value of 4 limits potential congestion on a given node, especially in situations where a node is added in a cluster. Can be increased cautiously to speed up migrations. See manage migrations for further details. Maximum value is 256."
+  },
+  "service.migrate-threads": {
+    "anchor": "service__migrate-threads",
+    "summary": "Number of threads per server allocated for data migration. Each thread will migrate one partition at a time. Increasing this parameter should be done with caution. See manage migrations for further details. Value range: 0-100."
+  },
+  "service.min-cluster-size": {
+    "anchor": "service__min-cluster-size",
+    "summary": "The minimum number of nodes required for a cluster to form. Necessary when configured with index-type flash to avoid running out of resources in case of cluster splits."
+  },
+  "service.node-id": {
+    "anchor": "service__node-id",
+    "summary": "Allows specifying the node-id of the node as a 1 to 16 character (in hexadecimal), in order to make it friendlier or to influence the partition distribution which is based off the cluster's node ids. By default, Aerospike derives the node-id from the configured fabric port and one of the server's network interface mac address (or, if configured, the mac address of the node-id-interface)."
+  },
+  "service.node-id-interface": {
+    "anchor": "service__node-id-interface",
+    "summary": "Name of the interface from which to generate the 'Node ID'. The 'Node ID' determines the succession list for partition assignments across nodes in a cluster."
+  },
+  "service.order-by-jobs-limit": {
+    "anchor": "service__order-by-jobs-limit",
+    "summary": "Maximum number of Top-K queries that can run at once on the node. The node refuses a new Top-K query beyond the limit. If set to 0, there is no limit."
+  },
+  "service.order-by-memory-limit": {
+    "anchor": "service__order-by-memory-limit",
+    "summary": "Maximum memory, in bytes, that Top-K queries can use on the node to hold their candidate records. If set to 0, there is no limit. Any other value must be at least 128 MiB."
+  },
+  "service.os-group-perms": {
+    "anchor": "service__os-group-perms",
+    "summary": "When set true, group read/write permissions are added to files created by the service."
+  },
+  "service.paxos-single-replica-limit": {
+    "anchor": "service__paxos-single-replica-limit",
+    "summary": "If the cluster size is less than or equal to this value, only one copy of the data (no replicas) will be kept in the cluster. Only in Available mode (AP). Will be ignored for strong-consistency configured namespaces."
+  },
+  "service.pidfile": {
+    "anchor": "service__pidfile",
+    "summary": "This configuration parameter is ignored when running with --fgdaemon which is the way that the server is started on all current deployments using systemd. See Configure Aerospike to run as non-root."
+  },
+  "service.proto-fd-idle-ms": {
+    "anchor": "service__proto-fd-idle-ms",
+    "summary": "This configuration parameter is obsolete. The Aerospike has been using keep-alive for client sockets since Database 4.8.0."
+  },
+  "service.proto-fd-max": {
+    "anchor": "service__proto-fd-max",
+    "summary": "Maximum number of open file descriptors opened on behalf of client connections."
+  },
+  "service.proto-slow-netio-sleep-ms": {
+    "anchor": "service__proto-slow-netio-sleep-ms",
+    "summary": "This configuration specifies how long to sleep between repeated attempts when sending the response buffer for \"slow\" queries. Can be used as a throttling parameter during unexpected network congestion when response get re-queued."
+  },
+  "service.query-batch-size": {
+    "anchor": "service__query-batch-size",
+    "summary": "Amount of disk I/O a query performs per I/O request. See the Managing Queries page for further details on tuning and configuring limits for secondary queries."
+  },
+  "service.query-buf-size": {
+    "anchor": "service__query-buf-size",
+    "summary": "The unit of buffer size at which network IO is performed for secondary index queries. Used to avoid too many network calls."
+  },
+  "service.query-bufpool-size": {
+    "anchor": "service__query-bufpool-size",
+    "summary": "This configuration specifies how many buffers to keep in a pool. This can be configured between the range of 1 to UINT32_MAX. The unit of buffer size at which network IO is performed can be configured with query-buf-size."
+  },
+  "service.query-in-transaction-thread": {
+    "anchor": "service__query-in-transaction-thread",
+    "summary": "Run queries in transaction threads (Database 4.7.0 adn earlier) or service threads (Database 4.7.0 and later) instead of using query threads. Set it to ‘true’ when you expect queries to run for a short period of time or when the namespace is in-memory. Leave it set to ‘false’ if you expect longer running queries or if the namespace uses disk storage."
+  },
+  "service.query-long-q-max-size": {
+    "anchor": "service__query-long-q-max-size",
+    "summary": "Number of queries in the long running query queue. A long running query is one that returns more records than the query-threshold. See the Managing Queries page for further details on tuning and configuring limits for secondary queries."
+  },
+  "service.query-max-done": {
+    "anchor": "service__query-max-done",
+    "summary": "Maximum number of finished queries to keep for monitoring. Valid range is 0-10000."
+  },
+  "service.query-microbenchmark": {
+    "anchor": "service__query-microbenchmark",
+    "summary": "Enable microbenchmarks of queries. This value can only be set dynamically."
+  },
+  "service.query-pre-reserve-partitions": {
+    "anchor": "service__query-pre-reserve-partitions",
+    "summary": "This configuration can be used to pre-reserve all queryable partitions before processing a query. Enabling this to true might help reduce the potential inconsistency windows during ongoing migration for some use-cases, but can also have an adverse effect. Enterprise licensees can discuss specific use cases that could benefit from this parameter with Aerospike Support."
+  },
+  "service.query-priority": {
+    "anchor": "service__query-priority",
+    "summary": "Priority for query threads. Number of sequential query elements to read before yielding (for query-sleep-us micro seconds). A higher value is a higher priority. See the Managing Queries page for further details on tuning and configuring limits for secondary queries."
+  },
+  "service.query-priority-sleep-us": {
+    "anchor": "service__query-priority-sleep-us",
+    "summary": "Time in microseconds that the server pauses after reading query-priority sequential query elements. See the Managing Queries page for further details on tuning and configuring limits for secondary queries."
+  },
+  "service.query-rec-count-bound": {
+    "anchor": "service__query-rec-count-bound",
+    "summary": "This is the maximum number of records a query is allowed to return. A query returning beyond this limit is aborted. This can be configured between the range of 1 to UINT64_MAX."
+  },
+  "service.query-req-in-query-thread": {
+    "anchor": "service__query-req-in-query-thread",
+    "summary": "This configuration set to true will cause queries to always be processed in the main query thread and would not be queued to be processed by the query-worker-threads."
+  },
+  "service.query-req-max-inflight": {
+    "anchor": "service__query-req-max-inflight",
+    "summary": "Number of query I/O threads used per query at one time. See the Managing Queries page for further details on tuning and configuring limits for secondary queries."
+  },
+  "service.query-short-q-max-size": {
+    "anchor": "service__query-short-q-max-size",
+    "summary": "Number of queries in the short running query queue. A short running query is one that returns fewer records than the query-threshold. See the Managing Queries page for further details on tuning and configuring limits for secondary queries."
+  },
+  "service.query-threads": {
+    "anchor": "service__query-threads",
+    "summary": "Number of dedicated query threads on the node. Value range: 1-32. See the Managing Queries page for further details on tuning and configuring limits for secondary queries. Only even values are allowed from Database 5.7.0 and later. Odd values are rounded up to the next even number prior to Database 5.7.0."
+  },
+  "service.query-threads-limit": {
+    "anchor": "service__query-threads-limit",
+    "summary": "Maximum number of threads allowed for all queries. Can be dynamically increased or decreased. Value range: 1-1024."
+  },
+  "service.query-threshold": {
+    "anchor": "service__query-threshold",
+    "summary": "Dividing line between short running and long running queries. A query that returns fewer records than the query threshold is a short running query. All others are long running queries. See the Managing Queries page for further details on tuning and configuring limits for secondary queries."
+  },
+  "service.query-untracked-time-ms": {
+    "anchor": "service__query-untracked-time-ms",
+    "summary": "Queries that run longer than this configured time are tracked by default. See the Managing Queries page for further details on tuning and configuring limits for secondary queries."
+  },
+  "service.query-worker-threads": {
+    "anchor": "service__query-worker-threads",
+    "summary": "Number of dedicated I/O threads on the node. See the Managing Queries page for further details on tuning and configuring limits for secondary queries."
+  },
+  "service.run-as-daemon": {
+    "anchor": "service__run-as-daemon",
+    "summary": "If true, initial process forks into a new process (which runs in background) and exits."
+  },
+  "service.scan-threads-limit": {
+    "anchor": "service__scan-threads-limit",
+    "summary": "Maximum number of threads allowed for all queries. Can be dynamically increased or decreased. Value range: 1-1024."
+  },
+  "service.secrets-address-port": {
+    "anchor": "service__secrets-address-port",
+    "summary": "Specifies an IP address and port of the Secret Agent and TLS name specified in the TLS certificate. For a plain TCP connection between Aerospike Database and Secret Agent, only the IP address and port of Secret Agent need to be specified."
+  },
+  "service.secrets-tls-context": {
+    "anchor": "service__secrets-tls-context",
+    "summary": "To establish a TLS connection over TCP between Aerospike server and Secret Agent, specify an IP address, port, and TLS name in secrets-address-port along with a secrets-tls-context. TLS name should be either a common name or one of the Subject Alternate Name (SAN) in TLS certificate."
+  },
+  "service.secrets-uds-path": {
+    "anchor": "service__secrets-uds-path",
+    "summary": "This parameter specifies a Unix Domain Socket (UDS) path. To access a Secret Agent, you must set either secrets-uds-path or secrets-address-port but not both. Use secrets-uds-path to communicate with a secret agent only if the Aerospike server and secret agent are running on the same host."
+  },
+  "service.service-threads": {
+    "anchor": "service__service-threads",
+    "summary": "Number of threads receiving client requests and executing transactions. On multi-socketed systems, if Non-Uniform Memory Access (NUMA) pinning is enabled, each Aerospike instance only counts the CPU cores on the socket it is servicing."
+  },
+  "service.sindex-builder-threads": {
+    "anchor": "service__sindex-builder-threads",
+    "summary": "Number of threads for building secondary indexes. Can be set dynamically for secondary indexes created when a server is already running. When updating dynamically, the change goes into effect on a subsequent sindex build. The number of builder threads remains unchanged on a sindex build in progress."
+  },
+  "service.sindex-gc-max-rate": {
+    "anchor": "service__sindex-gc-max-rate",
+    "summary": "The maximum processing rate (entries per second) for secondary index entries garbage collector. This refers to the number of records that have been indexed by a secondary index (entries)."
+  },
+  "service.sindex-gc-period": {
+    "anchor": "service__sindex-gc-period",
+    "summary": "The interval (seconds) at which secondary index garbage collection thread runs."
+  },
+  "service.smd-compression-level": {
+    "anchor": "service__smd-compression-level",
+    "summary": "The Zstd compression level for System Meta-Data (SMD) full-sync messages when smd-compression-mode is zstd."
+  },
+  "service.smd-compression-mode": {
+    "anchor": "service__smd-compression-mode",
+    "summary": "Compression policy for System Meta-Data (SMD) full-sync messages sent between nodes during cluster formation and re-sync. This is a service-context setting that applies to the whole node rather than to one namespace. Set it on every node in the cluster."
+  },
+  "service.stay-quiesced": {
+    "anchor": "service__stay-quiesced",
+    "summary": "If set true, the node will start up quiesced and will remain quiesced. It will also ignore the quiesce-undo command. For details on when to leverage this feature, see the Quiescing a node page."
+  },
+  "service.ticker-interval": {
+    "anchor": "service__ticker-interval",
+    "summary": "Global configuration for how often to print 'ticker' info to the log in seconds."
+  },
+  "service.tls-refresh-period": {
+    "anchor": "service__tls-refresh-period",
+    "summary": "Sets the time interval for refreshing TLS file-based credentials. In Database 7.1.0 and later, this applies to cert-file, key-file, and cert-blacklist. In Database 8.1.2 and later, it also applies to ca-file and ca-path. CA hot-reload is also available in patch releases that include AER-6897 (7.1.0.23, 7.2.0.17, and 8.0.0.15). Set to 0 to disable periodic refresh."
+  },
+  "service.transaction-max-ms": {
+    "anchor": "service__transaction-max-ms",
+    "summary": "How long to wait for success, in milliseconds before timing out a transaction on the server (typically, but not necessarily, during replica write or duplicate resolution). This would be overwritten by the client transaction timeout (if set). Transactions taking longer than this time (or the time specified in the client policy) will return a timeout and tick the client_write_timeout metric."
+  },
+  "service.transaction-retry-ms": {
+    "anchor": "service__transaction-retry-ms",
+    "summary": "How long to wait for success, in milliseconds, before retrying a transaction. migrate-retransmit-ms is used for migration record retransmits. The default of 1002 is meant to avoid retransmission by default based on the default transaction-max-ms."
+  },
+  "service.user": {
+    "anchor": "service__user",
+    "summary": "This configuration parameter is ignored when running with --fgdaemon or --foreground which is the way that the server is started on all current deployments using systemd or containers. See Configure Aerospike to run as non-root."
+  },
+  "service.vault-ca": {
+    "anchor": "service__vault-ca",
+    "summary": "Vault integration path to a TLS certificate on the node, used for authentication against the Vault service. The Vault integration is deprecated in favor of Aerospike Secret Agent."
+  },
+  "service.vault-namespace": {
+    "anchor": "service__vault-namespace",
+    "summary": "Deprecated in Database 8.1.0. Use Aerospike Secret Agent instead. A string specifying the Vault namespace name. Only for use with Vault Enterprise. See the Vault integration documentation for further details."
+  },
+  "service.vault-path": {
+    "anchor": "service__vault-path",
+    "summary": "Deprecated in Database 8.1.0. Use Aerospike Secret Agent instead. The path on the Vault system to the stored secret. See the Vault integration documentation for further details."
+  },
+  "service.vault-token-file": {
+    "anchor": "service__vault-token-file",
+    "summary": "Vault integration path to a file that contains a token identifying the Aerospike cluster node to the Vault service. As of Database 6.3.0, you can dynamically update the vault-token-file value when a token file is already defined in the configuration file. Setting the vault-token-file to the same value dynamically forces the server to re-read it."
+  },
+  "service.vault-url": {
+    "anchor": "service__vault-url",
+    "summary": "Vault integration URI defining the protocol, domain name, or IP address and port of the Vault service. The Vault integration is deprecated in favor of Aerospike Secret Agent."
+  },
+  "service.vector-distance-precision": {
+    "anchor": "service__vector-distance-precision",
+    "summary": "Accumulation precision of vector distance expressions (squared Euclidean distance, dot product, and cosine similarity)."
+  },
+  "service.work-directory": {
+    "anchor": "service__work-directory",
+    "summary": "Directory to be used by the Aerospike process to store all metadata and system files."
+  },
+  "xdr.datacenters.dc-connections": {
+    "anchor": "xdr__dc-connections",
+    "summary": "The number of connections to open per destination node. This typically should not be changed, but for specific low throughput workloads, decreasing the number of connections avoids running into idle connections being terminated by the destination node which is based on the proto-fd-idle-ms setting."
+  },
+  "xdr.datacenters.dc-connections-idle-ms": {
+    "anchor": "xdr__dc-connections-idle-ms",
+    "summary": "This idle time before a connection is closed on the XDR client. This should always be set to a few seconds lower than the corresponding destination(s) proto-fd-idle-ms to avoid race conditions where the destination closes a connection right when the XDR client is sending a new record on it."
+  },
+  "xdr.datacenters.dc-int-ext-ipmap": {
+    "anchor": "xdr__dc-int-ext-ipmap",
+    "summary": "Use dc-use-alternate-services and alternate-access-address at the destination nodes instead of dc-int-ext-ipmap. Mapping of the internal IPs of nodes of the remote cluster to their corresponding external IPs."
+  },
+  "xdr.datacenters.dc-security-config-file": {
+    "anchor": "xdr__dc-security-config-file",
+    "summary": "Replaced in Aerospike 5.0.0 with auth-password-file and auth-user."
+  },
+  "xdr.datacenters.dc-ship-bins": {
+    "anchor": "xdr__dc-ship-bins",
+    "summary": "If false, bin shipping optimization is disabled at DC level. Refer xdr-ship-bins to know about bin shipping optimization."
+  },
+  "xdr.datacenters.dc-type": {
+    "anchor": "xdr__dc-type",
+    "summary": "Though this config option is dynamic, only the type of skeleton DCs can be changed to http (from the default aerospike). Once the type is set as http, its type cannot be changed to aerospike. If the type is changed dynamically by mistake, the node should be restarted with the correct configuration. Changes to this configuration should be planned accordingly."
+  },
+  "xdr.datacenters.dc-use-alternate-services": {
+    "anchor": "xdr__dc-use-alternate-services",
+    "summary": "Replaced in Aerospike 5.0.0 with use-alternate-access-address."
+  },
+  "xdr.datacenters.http-version": {
+    "anchor": "xdr__http-version",
+    "summary": "This configuration determines the HTTP protocol that talks to the http destination. See change notification for further details."
+  },
+  "xdr.dcs.auth-mode": {
+    "anchor": "xdr__auth-mode",
+    "summary": "Specifies the authentication mode that XDR uses when security is enabled in the destination cluster."
+  },
+  "xdr.dcs.auth-password-file": {
+    "anchor": "xdr__auth-password-file",
+    "summary": "Specifies the password of the XDR auth-user. This user must have read/write permissions on a destination node that has security-enabled true."
+  },
+  "xdr.dcs.auth-user": {
+    "anchor": "xdr__auth-user",
+    "summary": "For XDR, specifies the name of a user who has write permissions on a destination node that has security-enabled true. XDR doesn't read from the destination, so the user doesn't need read permission."
+  },
+  "xdr.dcs.connector": {
+    "anchor": "xdr__connector",
+    "summary": ""
+  },
+  "xdr.dcs.max-recoveries-interleaved": {
+    "anchor": "xdr__max-recoveries-interleaved",
+    "summary": "Specifies the maximum number of partitions to recover concurrently to provide fairness and prevent partition starvation. In single-threaded interleaved recovery, a thread processes multiple partitions. By default, all pending partitions are partially recovered in a round-robin fashion. This works well when recovery is quick."
+  },
+  "xdr.dcs.max-used-service-threads": {
+    "anchor": "xdr__max-used-service-threads",
+    "summary": "This parameter specifies the number of service threads used by XDR to read records and ship to the destination DC. By default XDR uses all the service threads. Each service thread opens one connection to each destination node. This can lead to lot of connections, especially if the number of service threads are high."
+  },
+  "xdr.dcs.namespaces.bin-policy": {
+    "anchor": "xdr__bin-policy",
+    "summary": "Determines which bins are shipped to the target datacenter."
+  },
+  "xdr.dcs.namespaces.compression-level": {
+    "anchor": "xdr__compression-level",
+    "summary": "Compression level of data-in-transit to remote destinations."
+  },
+  "xdr.dcs.namespaces.compression-threshold": {
+    "anchor": "xdr__compression-threshold",
+    "summary": "Record size threshold, in bytes. When at or greater than this threshold, a record will be compressed for transit to remote destinations."
+  },
+  "xdr.dcs.namespaces.delay-ms": {
+    "anchor": "xdr__delay-ms",
+    "summary": "Value in milliseconds as an artificial delay on shipment of all records, including hotkeys and records that are not hot. Minimum value is 0 and maximum value is 5000."
+  },
+  "xdr.dcs.namespaces.enable-compression": {
+    "anchor": "xdr__enable-compression",
+    "summary": "For Aerospike 5.0.0 and later, by default, compression is disabled."
+  },
+  "xdr.dcs.namespaces.forward": {
+    "anchor": "xdr__forward",
+    "summary": "By default XDR writes that originated from another XDR are not forwarded to the specified destination datacenters. Setting this parameter to true sends writes that originated from another XDR to the specified destination datacenters. See simple topology example in Linear chain."
+  },
+  "xdr.dcs.namespaces.hot-key-ms": {
+    "anchor": "xdr__hot-key-ms",
+    "summary": "Time (in milliseconds) to wait in between shipping hotkeys, which are records that change frequently. See also delay-ms."
+  },
+  "xdr.dcs.namespaces.ignore-bins": {
+    "anchor": "xdr__ignore-bin",
+    "summary": "Specifies the name of a bin to exclude from shipping over XDR. You can have multiple ignore-bin entries. By default, all bins are shipped. The value of the bin-policy parameter determines if this configuration is honored or not."
+  },
+  "xdr.dcs.namespaces.ignore-expunges": {
+    "anchor": "xdr__ignore-expunges",
+    "summary": "By default, XDR ships user-initiated record deletes. To not ship records deleted by clients, set this parameter true."
+  },
+  "xdr.dcs.namespaces.ignore-sets": {
+    "anchor": "xdr__ignore-set",
+    "summary": "Set-specific parameter to exclude a set from shipping through XDR. You can have multiple ignore-set entries."
+  },
+  "xdr.dcs.namespaces.max-throughput": {
+    "anchor": "xdr__max-throughput",
+    "summary": "Number of records per second to ship using XDR. That is, number of records written per second to the remote datacenters. Setting to 0 will stop throughput. The lowest value for max-throughput is 100. The value for max-throughput can only be in increments of 100. e.g. 100, 200, 1000, etc."
+  },
+  "xdr.dcs.namespaces.remote-namespace": {
+    "anchor": "xdr__remote-namespace",
+    "summary": "Map a local namespace to a remote namespace with a different name. Set this parameter before connecting to the remote datacenter. Multiple namespaces in the source cluster can ship to the same remote-namespace."
+  },
+  "xdr.dcs.namespaces.sc-replication-wait-ms": {
+    "anchor": "xdr__sc-replication-wait-ms",
+    "summary": "Number of milliseconds that XDR waits before dequeuing a record from the in-memory transaction queue of a namespace configured for Strong Consistency (SC). This gives time for the client-write replicate to finish. With SC, XDR does not ship a record unless the record is successfully replicated."
+  },
+  "xdr.dcs.namespaces.ship-bin-luts": {
+    "anchor": "xdr__ship-bin-luts",
+    "summary": "ship-bin-luts is necessary for the XDR bin convergence feature. When this is enabled, XDR ships bin-level last-update-time (LUT). Bin-level LUTs are necessary to determine the winner when trying resolve conflicts in mesh/active-active topologies. Prior to Database 6.3.0, ship-bin-luts is not allowed for connectors. See bin convergence for more information."
+  },
+  "xdr.dcs.namespaces.ship-bins": {
+    "anchor": "xdr__ship-bin",
+    "summary": "Specifies the name of a bin to ship over XDR. You can have multiple ship-bin entries. By default, all bins are shipped. The value of the bin-policy configuration parameter determines if this configuration is honored or not."
+  },
+  "xdr.dcs.namespaces.ship-nsup-deletes": {
+    "anchor": "xdr__ship-nsup-deletes",
+    "summary": "Specifies if XDR ships record deletes from evictions and expirations that are the result of the Namespace Supervisor (nsup). Truncates are not shipped. For more information, see Namespace Data Retention."
+  },
+  "xdr.dcs.namespaces.ship-only-specified-bins": {
+    "anchor": "xdr__ship-only-specified-bins",
+    "summary": "Replaced with the bin-policy configuration parameter in Database 5.2.0 and later."
+  },
+  "xdr.dcs.namespaces.ship-only-specified-sets": {
+    "anchor": "xdr__ship-only-specified-sets",
+    "summary": "Specifies that XDR should ship only specific sets in a namespace."
+  },
+  "xdr.dcs.namespaces.ship-sets": {
+    "anchor": "xdr__ship-set",
+    "summary": "Specifies the name of a set to ship over XDR. You can have multiple ship-set entries."
+  },
+  "xdr.dcs.namespaces.ship-versions-interval": {
+    "anchor": "xdr__ship-versions-interval",
+    "summary": "A nonzero value that specifies a time window in seconds within which XDR is allowed to skip versions. It is guaranteed that at least one (written) version per time window will be shipped. Allowable range is 1 to 3600 in seconds. Also supports the S,M,H,D suffixes (20M = 20 minutes = 1200 seconds)."
+  },
+  "xdr.dcs.namespaces.ship-versions-policy": {
+    "anchor": "xdr__ship-versions-policy",
+    "summary": "This policy controls how XDR ships versions of modified records when facing lag between the source cluster and a destination."
+  },
+  "xdr.dcs.namespaces.transaction-queue-limit": {
+    "anchor": "xdr__transaction-queue-limit",
+    "summary": "Maximum number of elements allowed in XDR's in-memory transaction queue per partition, per namespace, per datacenter. Each element is 25 bytes."
+  },
+  "xdr.dcs.namespaces.write-policy": {
+    "anchor": "xdr__write-policy",
+    "summary": "Determines the behavior of XDR writes on the target datacenter."
+  },
+  "xdr.dcs.node-address-ports": {
+    "anchor": "xdr__node-address-port",
+    "summary": "The address and port of a node in the remote datacenter or of a connector. See the Change Notification Configuration page for details on how to configure outbound connectors."
+  },
+  "xdr.dcs.period-ms": {
+    "anchor": "xdr__period-ms",
+    "summary": "The period in milliseconds at which the DC-thread processes partitions for XDR shipment. Decreasing period-ms decreases the latency of replication but at the cost of increase in CPU."
+  },
+  "xdr.dcs.recovery-threads": {
+    "anchor": "xdr__recovery-threads",
+    "summary": "Specifies the number of threads to use for multi-threaded recovery in Aerospike XDR, parallelizing the recovery process by distributing partition scan jobs across multiple threads. The range is 1-32 threads per datacenter."
+  },
+  "xdr.dcs.tls-name": {
+    "anchor": "xdr__tls-name",
+    "summary": "This parameter specifies which TLS parameters to use for the specific XDR datacenter TLS connections. The TLS parameters used are configured under the matching tls sub-stanza. This also implicitly specifies the TLS name the node will present on outgoing XDR client connections. The remote cluster should have a tls-authenticate-client directive specifying the same TLS name, or false, or any."
+  },
+  "xdr.dcs.use-alternate-access-address": {
+    "anchor": "xdr__use-alternate-access-address",
+    "summary": "If alternate-access-address is set on the destination nodes, specify use-alternate-access-address true at the source nodes in order to use the services-alternate IP addresses to connect to the destination nodes (instead of services)."
+  },
+  "xdr.enable-change-notification": {
+    "anchor": "xdr__enable-change-notification",
+    "summary": "In Aerospike 5.0.0, this parameter is no longer needed."
+  },
+  "xdr.enable-xdr": {
+    "anchor": "xdr__enable-xdr",
+    "summary": "In Database 5.0.0 and later, this parameter is no longer needed."
+  },
+  "xdr.forward-xdr-writes": {
+    "anchor": "xdr__forward-xdr-writes",
+    "summary": "Replaced in Aerospike 5.0.0 by forward."
+  },
+  "xdr.src-id": {
+    "anchor": "xdr__src-id",
+    "summary": "Allowed values are 0-255. Necessary for the XDR bin convergence feature. Each DC involved in the XDR topology must pick a unique value. Breaks ties that may happen with the bin-level last-update-time. See bin convergence feature."
+  },
+  "xdr.xdr-client-threads": {
+    "anchor": "xdr__xdr-client-threads",
+    "summary": "Number of threads processing the responses from the destination cluster(s). Replaces xdr-threads."
+  },
+  "xdr.xdr-compression-threshold": {
+    "anchor": "xdr__xdr-compression-threshold",
+    "summary": "In Aerospike 5.0.0, replaced by enable-compression. Packet size threshold in bytes beyond which the packets will be compressed. 0 means compression disabled. The compression happens on the XDR read threads, and happens once per DC (the same record will be compressed twice when shipped to 2 different DCs)."
+  },
+  "xdr.xdr-delete-shipping-enabled": {
+    "anchor": "xdr__xdr-delete-shipping-enabled",
+    "summary": "In Aerospike 5.0.0, replaced by ignore-expunges. This option determines if XDR will ship the deletes of records."
+  },
+  "xdr.xdr-digestlog-iowait-ms": {
+    "anchor": "xdr__xdr-digestlog-iowait-ms",
+    "summary": "This configuration controls the time, in milliseconds, of 2 different batch/throttling mechanisms around the digestlog io."
+  },
+  "xdr.xdr-digestlog-path": {
+    "anchor": "xdr__xdr-digestlog-path",
+    "summary": "Path where the digestlog is located. By convention, it is located in /opt/aerospike/digestlog. When the XDR process is initially started, it will create a digestlog file of the size specified in the configuration. Each digestlog entry takes up 80 bytes. Master and prole records end up having entries in the digestlog, but proles will be used only when a node at the source cluster goes down."
+  },
+  "xdr.xdr-hotkey-time-ms": {
+    "anchor": "xdr__xdr-hotkey-time-ms",
+    "summary": "Controls how much time (in milliseconds) to wait in between shipping of hot-keys."
+  },
+  "xdr.xdr-info-timeout": {
+    "anchor": "xdr__xdr-info-timeout",
+    "summary": "Timeout in millisecond when xdr does info calls. Also used as a time out for remote cluster tending as well."
+  },
+  "xdr.xdr-max-ship-bandwidth": {
+    "anchor": "xdr__xdr-max-ship-bandwidth",
+    "summary": "Maximum bandwidth to be used by XDR to ship records to destination clusters."
+  },
+  "xdr.xdr-max-ship-throughput": {
+    "anchor": "xdr__xdr-max-ship-throughput",
+    "summary": "In Aerospike 5.0.0, replaced by max-throughput. Maximum throughput of records that are sent to the remote datacenters (number of records written per second to the remote datacenters). This is on a per node basis. 0 means unlimited."
+  },
+  "xdr.xdr-min-digestlog-free-pct": {
+    "anchor": "xdr__xdr-min-digestlog-free-pct",
+    "summary": "Digest log free percentage (dlog_free_pct) under which to trigger stop_writes and reject application writes. Default value 0 will not disallow writes and will cause older entries in the digest log to be overwritten when the digest log is full. A recommended value to avoid overwriting older entries in the digest log and miss shipping some records would be 5 percent."
+  },
+  "xdr.xdr-nsup-deletes-enabled": {
+    "anchor": "xdr__xdr-nsup-deletes-enabled",
+    "summary": "Replaced in Aerospike 5.0.0 with ship-nsup-deletes."
+  },
+  "xdr.xdr-read-threads": {
+    "anchor": "xdr__xdr-read-threads",
+    "summary": "Number of threads that are used to read from ASD."
+  },
+  "xdr.xdr-ship-bins": {
+    "anchor": "xdr__xdr-ship-bins",
+    "summary": "By default, XDR will ship the complete record and will replace at destination. Turning xdr-ship-bins to true will only ship the modified or new bins in most cases."
+  },
+  "xdr.xdr-shipping-enabled": {
+    "anchor": "xdr__xdr-shipping-enabled",
+    "summary": "Enable shipping to remote nodes. Set to false to suspend shipping. Writes continue to be logged to the digest log whether this parameter is true or false."
+  },
+  "xdr.xdr-write-timeout": {
+    "anchor": "xdr__xdr-write-timeout",
+    "summary": "Timeout in millisecond when shipping to destination cluster(s). In case of timeout, digest of the records will be relogged and shipping will be throttled until the destination is marked as down or connectivity is recovered."
+  }
+}

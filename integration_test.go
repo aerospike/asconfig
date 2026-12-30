@@ -1025,18 +1025,24 @@ var validateTests = []validateTest{
 		source:      filepath.Join(extraTestPath, "server64", "server64.yaml"),
 		expectedResult: `context: namespaces.ns1
 	- description: Additional property memory-size is not allowed, error-type: additional_property_not_allowed
+	  hint: removed in 7.0.0
 context: namespaces.ns1.index-type
 	- description: Additional property mounts-high-water-pct is not allowed, error-type: additional_property_not_allowed
+	  hint: removed in 7.0.0
 	- description: Additional property mounts-size-limit is not allowed, error-type: additional_property_not_allowed
+	  hint: removed in 7.0.0
 	- description: mounts-budget is required, error-type: required
 context: namespaces.ns1.sindex-type
 	- description: Additional property mounts-high-water-pct is not allowed, error-type: additional_property_not_allowed
+	  hint: removed in 7.0.0
 	- description: Additional property mounts-size-limit is not allowed, error-type: additional_property_not_allowed
+	  hint: removed in 7.0.0
 	- description: mounts-budget is required, error-type: required
 context: namespaces.ns1.storage-engine
 	- description: devices is required, error-type: required
 context: namespaces.ns2
 	- description: Additional property memory-size is not allowed, error-type: additional_property_not_allowed
+	  hint: removed in 7.0.0
 context: namespaces.ns2.storage-engine
 	- description: devices is required, error-type: required
 context: service

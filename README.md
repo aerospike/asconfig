@@ -46,6 +46,37 @@ make rpm deb tar
 
 The packages will be available in the pkg/ directory.
 
+## Find and set parameters
+
+`list parameters` shows where a parameter belongs. `--verbose` adds what it accepts, what it is for, and a link to the
+[configuration reference](https://aerospike.com/docs/database/reference/config/).
+
+```shell
+asconfig list parameters sindex-builder-threads --aerospike-version 8.2.1 --verbose
+```
+
+`validate` and `convert` say what may be wrong with a parameter that isn't allowed: it belongs in another section, was
+removed, or is misspelled.
+
+`update` sets parameters in a conf or yaml file, and keeps its comments and order. A path has the names of sections in
+braces, as `diff files` prints it. Without a section, the name has to have only one possible place.
+
+```shell
+asconfig update --aerospike-version 8.2.1 \
+  --set sindex-builder-threads=5 \
+  --set 'namespaces.{test}.storage-engine.flush-size=1M' \
+  aerospike.conf --output aerospike.conf
+```
+
+It doesn't add a namespace or another section with a name or a type, or change a parameter that can have more than one
+value, such as `address`.
+
+The summaries and links are in `param/docs.json`. To update them from the documentation's repository:
+
+```shell
+make param-docs DOCS_REPO=/path/to/aerospike-websites
+```
+
 ## FIPS mode
 
 On a Linux host in FIPS mode, where `/proc/sys/crypto/fips_enabled` is `1`, asconfig runs in FIPS 140-3 mode.

@@ -105,7 +105,7 @@ func runValidateCommand(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	verrs, err := conf.NewConfigValidator(asconfig, mgmtLibLogger, version).Validate()
+	verrs, err := conf.NewConfigValidator(asconfig, mgmtLibLogger, version).WithFormat(srcFormat).Validate()
 	// verrs is an empty slice if err is not nil but no
 	// validation errors were found
 	if verrs != nil && len(verrs.Errors) > 0 {
