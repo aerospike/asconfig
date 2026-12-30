@@ -83,6 +83,7 @@ type Catalog struct {
 	Version  string
 	params   map[string]*Param
 	sections map[string]Kind
+	root     map[string]any
 }
 
 // Param returns the parameter at path, or nil.
@@ -246,7 +247,7 @@ func (s *Schemas) Catalog(version string) (*Catalog, error) {
 		return nil, fmt.Errorf("%w: version %s: %w", errInvalidSchema, base, err)
 	}
 
-	c := &Catalog{Version: base, params: map[string]*Param{}, sections: map[string]Kind{}}
+	c := &Catalog{Version: base, params: map[string]*Param{}, sections: map[string]Kind{}, root: root}
 	c.addProperties(root, "", "")
 	s.catalogs[base] = c
 

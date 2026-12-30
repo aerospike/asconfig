@@ -4,11 +4,11 @@
 package cmd
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 
@@ -19,7 +19,7 @@ import (
 	"github.com/aerospike/tools-common-go/flags"
 	"github.com/spf13/cobra"
 
-	"github.com/aerospike/asconfig/schema"
+	"github.com/aerospike/asconfig/param"
 )
 
 const (
@@ -146,6 +146,7 @@ func newDiffVersionsCmd() *cobra.Command {
 		Long: `Compare configuration schemas between two Aerospike server versions to understand
 			what changes when upgrading or downgrading. This command shows which configuration 
 			parameters are added, removed, or modified between versions in a detailed, human-readable format.
+			A section that is added or removed as a whole counts as one change.
 
 			By default, detailed information is shown including property types, defaults, and descriptions.
 			Use --compact to show only configuration names for a minimal view.
@@ -396,28 +397,24 @@ func runVersionsDiff(cmd *cobra.Command, args []string) error {
 
 	logger.Debugf("Comparing schema from version %s to version %s", version1, version2)
 
-	// Load schemas
-	schemaMap, err := schema.NewSchemaMap()
+	schemas, err := param.NewSchemas()
 	if err != nil {
-		return fmt.Errorf("failed to load schema map: %w", err)
+		return err
 	}
 
-	schema1, exists := schemaMap[version1]
-	if !exists {
-		return errors.Join(errInvalidSchemaVersion, fmt.Errorf("schema for version %s not found", version1))
-	}
+	var catalogs []*param.Catalog
 
-	schema2, exists := schemaMap[version2]
-	if !exists {
-		return errors.Join(errInvalidSchemaVersion, fmt.Errorf("schema for version %s not found", version2))
-	}
+	for _, version := range []string{version1, version2} {
+		if !slices.Contains(schemas.Versions(), version) {
+			return errors.Join(errInvalidSchemaVersion, fmt.Errorf("schema for version %s not found", version))
+		}
 
-	var schemaLower, schemaUpper map[string]any
-	if unmarshalErr := json.Unmarshal([]byte(schema1), &schemaLower); unmarshalErr != nil {
-		return fmt.Errorf("failed to parse schema for version %s: %w", version1, unmarshalErr)
-	}
-	if unmarshalErr := json.Unmarshal([]byte(schema2), &schemaUpper); unmarshalErr != nil {
-		return fmt.Errorf("failed to parse schema for version %s: %w", version2, unmarshalErr)
+		catalog, catalogErr := schemas.Catalog(version)
+		if catalogErr != nil {
+			return fmt.Errorf("failed to parse schema for version %s: %w", version, catalogErr)
+		}
+
+		catalogs = append(catalogs, catalog)
 	}
 
 	// Get flags - verbose is now the default, compact is the exception
@@ -433,11 +430,7 @@ func runVersionsDiff(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	// Compare the two JSON files
-	summary, err := compareSchemas(schemaLower, schemaUpper, version1, version2)
-	if err != nil {
-		return fmt.Errorf("failed to compare schemas: %w", err)
-	}
+	summary := compareVersions(catalogs[0], catalogs[1])
 
 	// Validate filter sections if provided
 	if len(filterSections) > 0 {
