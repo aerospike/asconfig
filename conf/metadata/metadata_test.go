@@ -59,6 +59,16 @@ namespace ns1 {
 	# other-item: a long value
 `
 
+// 'asconfig generate' has an empty comment line before the version.
+var testEmptyLine = `# some text
+# without a value.
+#
+# aerospike-server-version: 6.4.0.7
+#
+#
+# asconfig-version: 0.23.0
+`
+
 func TestUnmarshal(t *testing.T) {
 	type args struct {
 		src []byte
@@ -102,6 +112,18 @@ func TestUnmarshal(t *testing.T) {
 			want: map[string]string{
 				"aerospike-server-version": "6.4.0.1",
 				"other-item":               "a long value",
+			},
+			wantErr: false,
+		},
+		{
+			name: "empty comment lines",
+			args: args{
+				src: []byte(testEmptyLine),
+				dst: map[string]string{},
+			},
+			want: map[string]string{
+				"aerospike-server-version": "6.4.0.7",
+				"asconfig-version":         "0.23.0",
 			},
 			wantErr: false,
 		},
