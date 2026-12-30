@@ -157,6 +157,7 @@ func Execute() error {
 	rootCmd.AddCommand(newGenerateCmd())
 	rootCmd.AddCommand(newListCmd())
 	rootCmd.AddCommand(newUpdateCmd())
+	rootCmd.AddCommand(newUpgradeCmd())
 	rootCmd.AddCommand(newValidateCmd())
 
 	err := rootCmd.Execute()

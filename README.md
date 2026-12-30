@@ -77,6 +77,20 @@ The summaries and links are in `param/docs.json`. To update them from the docume
 make param-docs DOCS_REPO=/path/to/aerospike-websites
 ```
 
+## Prepare a file for a newer server
+
+`upgrade` reports what a file needs for a newer server version, and changes nothing: the parameters that aren't valid
+any more and what to use instead, what works in another way without an error, what is deprecated, and what to do before
+the upgrade. The exit code is 1 if the file has to change.
+
+```shell
+asconfig upgrade --from 6.4.0 --to 8.1.2 aerospike.conf
+asconfig generate -h 10.0.0.1 | asconfig upgrade --to 8.1.2
+```
+
+What it knows about each version is in `upgrade/rules.yaml`. When a new schema doesn't have a parameter any more, a test
+fails until that file says what to do about it.
+
 ## FIPS mode
 
 On a Linux host in FIPS mode, where `/proc/sys/crypto/fips_enabled` is `1`, asconfig runs in FIPS 140-3 mode.

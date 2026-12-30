@@ -95,6 +95,35 @@ func (c *Catalog) SectionKind(path string) (Kind, bool) {
 	return kind, ok
 }
 
+// Has returns whether there is a parameter or a section at path. For a parameter of a
+// typed section, sectionType is the type that has to have it.
+func (c *Catalog) Has(path, sectionType string) bool {
+	if c.params[path] != nil {
+		return c.Schema(path, sectionType) != nil
+	}
+
+	_, isSection := c.sections[path]
+
+	return isSection
+}
+
+// Schema returns what the parameter at path accepts in a section of the given type, or
+// nil if it isn't there. The type doesn't matter if the section has none.
+func (c *Catalog) Schema(path, sectionType string) map[string]any {
+	p := c.params[path]
+	if p == nil {
+		return nil
+	}
+
+	for _, v := range p.Variants {
+		if len(v.Types) == 0 || slices.Contains(v.Types, sectionType) {
+			return v.Schema
+		}
+	}
+
+	return nil
+}
+
 // All returns every parameter, sorted by path.
 func (c *Catalog) All() []*Param {
 	res := make([]*Param, 0, len(c.params))
