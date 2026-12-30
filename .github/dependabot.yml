@@ -14,3 +14,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+
+  # The config schemas in schema/schemas
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: weekly
