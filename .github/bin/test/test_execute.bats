@@ -1,4 +1,6 @@
 #!/usr/bin/env bats
+# Copyright 2025 Aerospike
+# SPDX-License-Identifier: Apache-2.0
 #
 # Post-install smoke tests, run against an INSTALLED asconfig.
 #
@@ -42,4 +44,28 @@ setup() {
   echo "reported:"
   echo "$output"
   assert_version_output "$output" "$expected"
+}
+
+@test "asconfig has the validated Go Cryptographic Module, with FIPS mode off by default" {
+  local module
+  module="$(sed -n 's/^GOFIPS140 := //p' "$REPO_ROOT/Makefile")"
+  [ -n "$module" ]
+
+  run asconfig --version
+  [ "$status" -eq 0 ]
+  echo "$output"
+  printf '%s\n' "$output" | grep -qxF "FIPS 140-3 mode off (Go Cryptographic Module $module)"
+}
+
+# Turning FIPS mode on makes the module check its own integrity and run its
+# self-tests, so this also catches a package step that alters the binary.
+@test "asconfig runs in FIPS 140-3 mode" {
+  local module
+  module="$(sed -n 's/^GOFIPS140 := //p' "$REPO_ROOT/Makefile")"
+  [ -n "$module" ]
+
+  GODEBUG=fips140=on run asconfig --version
+  [ "$status" -eq 0 ]
+  echo "$output"
+  printf '%s\n' "$output" | grep -qxF "FIPS 140-3 mode on (Go Cryptographic Module $module)"
 }

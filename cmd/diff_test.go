@@ -1,16 +1,23 @@
+// Copyright 2023 Aerospike
+// SPDX-License-Identifier: Apache-2.0
+
 //go:build unit
 
 package cmd
 
 import (
 	"bytes"
+	"encoding/json"
 	"math"
 	"os"
-	"reflect"
 	"sort"
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/aerospike/asconfig/param"
 	"github.com/aerospike/asconfig/schema"
 )
 
@@ -556,7 +563,7 @@ func TestVersionsDiffEndToEnd(t *testing.T) {
 				"additions",
 				"removals",
 				"modifications",
-				"SECTION: GENERAL",
+				"SECTION: SERVICE",
 				"NEW CONFIGURATIONS:",
 				"REMOVED CONFIGURATIONS:",
 				"MODIFIED CONFIGURATIONS:",
@@ -583,7 +590,7 @@ func TestVersionsDiffEndToEnd(t *testing.T) {
 			mustContain: []string{
 				"AEROSPIKE CONFIGURATION CHANGES SUMMARY",
 				"Comparing: " + firstVersion + " → " + lastVersion,
-				"[SECTION: GENERAL]",
+				"[SECTION: SERVICE]",
 			},
 			mustNotContain: []string{
 				"→ Default:",
@@ -928,7 +935,7 @@ func TestVersionsDiffSpecificChanges(t *testing.T) {
 				"network.info",      // This is actually removed
 			},
 			expectedModified: []string{
-				"service.node-id.default", // This is actually modified
+				"service.node-id", // This is actually modified
 			},
 		},
 	}
@@ -1034,7 +1041,6 @@ func TestVersionsDiffSectionCoverage(t *testing.T) {
 
 	// Expected major sections that should appear in a comprehensive diff
 	expectedSections := []string{
-		"SECTION: GENERAL",
 		"SECTION: SERVICE",
 		"SECTION: NETWORK",
 		"SECTION: NAMESPACES",
@@ -1326,483 +1332,6 @@ func TestFormatArray(t *testing.T) {
 	}
 }
 
-// TestPrintArrayChange tests array change formatting to ensure no raw maps are displayed
-func TestFormatArrayItemChange(t *testing.T) {
-	tests := []struct {
-		name                string
-		change              SchemaChange
-		header              string
-		verbose             bool
-		expectedContains    []string
-		expectedNotContains []string
-	}{
-		{
-			name: "simple array addition verbose",
-			change: SchemaChange{
-				Path:  "/required/-",
-				Value: "Bang!",
-				Type:  Addition,
-			},
-			header:  "NEW CONFIGURATIONS",
-			verbose: true,
-			expectedContains: []string{
-				"Array item: Bang!",
-			},
-			expectedNotContains: []string{
-				"[object]",
-				"map[",
-				"interface{}",
-			},
-		},
-		{
-			name: "simple array addition compact",
-			change: SchemaChange{
-				Path:  "/required/-",
-				Value: "Bang!",
-				Type:  Addition,
-			},
-			header:  "NEW CONFIGURATIONS",
-			verbose: false,
-			expectedContains: []string{
-				"required[+] (array item: Bang!)",
-			},
-			expectedNotContains: []string{
-				"[object]",
-				"map[",
-				"interface{}",
-			},
-		},
-		{
-			name: "complex object array addition verbose",
-			change: SchemaChange{
-				Path: "/required/-",
-				Value: map[string]any{
-					"type": "object",
-					"properties": map[string]any{
-						"test": map[string]any{
-							"type":    "string",
-							"default": "",
-						},
-					},
-				},
-				Type: Addition,
-			},
-			header:  "NEW CONFIGURATIONS",
-			verbose: true,
-			expectedContains: []string{
-				"Array item:",
-				"Type: object",
-				"Properties:",
-			},
-			expectedNotContains: []string{
-				"map[",
-				"interface{}",
-			},
-		},
-		{
-			name: "complex object array addition compact",
-			change: SchemaChange{
-				Path: "/required/-",
-				Value: map[string]any{
-					"type": "object",
-					"properties": map[string]any{
-						"test": map[string]any{
-							"type":    "string",
-							"default": "",
-						},
-					},
-				},
-				Type: Addition,
-			},
-			header:  newConfigHeader,
-			verbose: false,
-			expectedContains: []string{
-				"required[+] (array item: object, 1 properties)",
-			},
-			expectedNotContains: []string{
-				"map[",
-				"interface{}",
-				"[object]",
-			},
-		},
-		{
-			name: "array removal verbose",
-			change: SchemaChange{
-				Path:  "/required/-",
-				Value: "OldValue",
-				Type:  Removal,
-			},
-			header:  removedConfigHeader,
-			verbose: true,
-			expectedContains: []string{
-				"Array item: OldValue",
-			},
-			expectedNotContains: []string{
-				"map[",
-			},
-		},
-		{
-			name: "array removal compact",
-			change: SchemaChange{
-				Path:  "/required/-",
-				Value: "OldValue",
-				Type:  Removal,
-			},
-			header:  removedConfigHeader,
-			verbose: false,
-			expectedContains: []string{
-				"required[+] (array item: OldValue)", // formatPath converts /required/- to required[+]
-			},
-			expectedNotContains: []string{
-				"map[",
-			},
-		},
-		{
-			name: "array modification verbose",
-			change: SchemaChange{
-				Path:         "/items/-",
-				Value:        map[string]any{"type": "string"},
-				OldFullValue: map[string]any{"type": "integer"},
-				NewFullValue: map[string]any{"type": "string"},
-				Type:         Modification,
-			},
-			header:  modifiedConfigHeader,
-			verbose: true,
-			expectedContains: []string{
-				"array[+]", // formatPath converts /items/- to array[+] (generic term)
-				"Changed from:",
-				"Changed to:",
-			},
-			expectedNotContains: []string{},
-		},
-		{
-			name: "array modification compact",
-			change: SchemaChange{
-				Path:         "/items/-",
-				Value:        map[string]any{"type": "string"},
-				OldFullValue: "oldValue",
-				NewFullValue: "newValue",
-				Type:         Modification,
-			},
-			header:  modifiedConfigHeader,
-			verbose: false,
-			expectedContains: []string{
-				"array[+] (oldValue → newValue)", // formatPath converts /items/- to array[+]
-			},
-			expectedNotContains: []string{
-				"map[",
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			output := captureStdout(func() {
-				// Use the new formatChange dispatcher and render the output
-				formattedChange, err := formatChange(tt.change, tt.verbose)
-				if err != nil {
-					t.Fatalf("formatChange failed: %v", err)
-				}
-				renderOutputf("%s", formattedChange)
-			})
-
-			// Check expected content
-			for _, expected := range tt.expectedContains {
-				if !strings.Contains(output, expected) {
-					t.Errorf("Expected output to contain %q, but got:\n%s", expected, output)
-				}
-			}
-
-			// Check content that should not be present
-			for _, notExpected := range tt.expectedNotContains {
-				if strings.Contains(output, notExpected) {
-					t.Errorf("Expected output to NOT contain %q, but got:\n%s", notExpected, output)
-				}
-			}
-		})
-	}
-}
-
-// TestFormatPropertyChange tests non-array (object property) change formatting
-func TestFormatPropertyChange(t *testing.T) {
-	tests := []struct {
-		name                string
-		change              SchemaChange
-		header              string
-		verbose             bool
-		expectedContains    []string
-		expectedNotContains []string
-	}{
-		{
-			name: "simple property addition verbose",
-			change: SchemaChange{
-				Path: "/service/proto-fd-max",
-				Value: map[string]any{
-					"type":    "integer",
-					"default": 15000,
-				},
-				Type: Addition,
-			},
-			header:  newConfigHeader,
-			verbose: true,
-			expectedContains: []string{
-				"service.proto-fd-max",
-				"Type: integer",
-				"Default: 15000",
-			},
-			expectedNotContains: []string{
-				"map[",
-				"interface{}",
-			},
-		},
-		{
-			name: "simple property addition compact",
-			change: SchemaChange{
-				Path: "/service/proto-fd-max",
-				Value: map[string]any{
-					"type":    "integer",
-					"default": 15000,
-				},
-				Type: Addition,
-			},
-			header:  newConfigHeader,
-			verbose: false,
-			expectedContains: []string{
-				"+ service.proto-fd-max (integer, default: 15000)",
-			},
-			expectedNotContains: []string{
-				"map[",
-				"interface{}",
-			},
-		},
-		{
-			name: "property removal verbose",
-			change: SchemaChange{
-				Path:  "/logging/info-port",
-				Value: nil,
-				Type:  Removal,
-			},
-			header:  removedConfigHeader,
-			verbose: true,
-			expectedContains: []string{
-				"logging.info-port",
-			},
-			expectedNotContains: []string{
-				"map[",
-			},
-		},
-		{
-			name: "property removal compact",
-			change: SchemaChange{
-				Path:  "/logging/info-port",
-				Value: nil,
-				Type:  Removal,
-			},
-			header:  removedConfigHeader,
-			verbose: false,
-			expectedContains: []string{
-				"- logging.info-port (removed)",
-			},
-			expectedNotContains: []string{
-				"map[",
-			},
-		},
-		{
-			name: "property modification verbose",
-			change: SchemaChange{
-				Path: "/service/node-id/default",
-				Value: map[string]any{
-					"type":    "string",
-					"default": "a1",
-				},
-				OldValue: "0xA01",
-				Type:     Modification,
-			},
-			header:  modifiedConfigHeader,
-			verbose: true,
-			expectedContains: []string{
-				"service.node-id.default",
-				"Type: string",
-				"Default: a1",
-			},
-			expectedNotContains: []string{
-				"map[",
-			},
-		},
-		{
-			name: "property modification compact",
-			change: SchemaChange{
-				Path:     "/service/node-id/default",
-				Value:    "a1",
-				OldValue: "0xA01",
-				Type:     Modification,
-			},
-			header:  modifiedConfigHeader,
-			verbose: false,
-			expectedContains: []string{
-				"~ service.node-id.default (0xA01 → a1)",
-			},
-			expectedNotContains: []string{
-				"map[",
-			},
-		},
-		{
-			name: "complex object property addition verbose",
-			change: SchemaChange{
-				Path: "/network/admin",
-				Value: map[string]any{
-					"type": "object",
-					"properties": map[string]any{
-						"endpoint": map[string]any{
-							"type": "string",
-						},
-					},
-				},
-				Type: Addition,
-			},
-			header:  newConfigHeader,
-			verbose: true,
-			expectedContains: []string{
-				"network.admin",
-				"Type: object",
-				"Properties:",
-			},
-			expectedNotContains: []string{
-				"map[",
-			},
-		},
-		{
-			name: "complex object property addition compact",
-			change: SchemaChange{
-				Path: "/network/admin",
-				Value: map[string]any{
-					"type": "object",
-					"properties": map[string]any{
-						"endpoint": map[string]any{
-							"type": "string",
-						},
-					},
-				},
-				Type: Addition,
-			},
-			header:  newConfigHeader,
-			verbose: false,
-			expectedContains: []string{
-				"+ network.admin (object, 1 properties)",
-			},
-			expectedNotContains: []string{
-				"map[",
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			output := captureStdout(func() {
-				// Use the new formatChange dispatcher and render the output
-				formattedChange, err := formatChange(tt.change, tt.verbose)
-				if err != nil {
-					t.Fatalf("formatChange failed: %v", err)
-				}
-				renderOutputf("%s", formattedChange)
-			})
-
-			// Check expected content
-			for _, expected := range tt.expectedContains {
-				if !strings.Contains(output, expected) {
-					t.Errorf("Expected output to contain %q, but got:\n%s", expected, output)
-				}
-			}
-
-			// Check content that should not be present
-			for _, notExpected := range tt.expectedNotContains {
-				if strings.Contains(output, notExpected) {
-					t.Errorf("Expected output to NOT contain %q, but got:\n%s", notExpected, output)
-				}
-			}
-		})
-	}
-}
-
-// TestFormatPath tests the formatPath function with various edge cases
-func TestFormatPath(t *testing.T) {
-	tests := []struct {
-		name     string
-		input    string
-		expected string
-	}{
-		{
-			name:     "empty path",
-			input:    "",
-			expected: "",
-		},
-		{
-			name:     "path with only slashes",
-			input:    "/",
-			expected: "",
-		},
-		{
-			name:     "path with array index after items (items is skipped)",
-			input:    "/items/0",
-			expected: "0",
-		},
-		{
-			name:     "path with array append after items",
-			input:    "/items/-",
-			expected: "array[+]",
-		},
-		{
-			name:     "path with properties (skip properties)",
-			input:    "/properties/name",
-			expected: "name",
-		},
-		{
-			name:     "path with items (skip items)",
-			input:    "/items/properties/test",
-			expected: "test",
-		},
-		{
-			name:     "nested arrays with items metadata",
-			input:    "/items/0/subitems/1",
-			expected: "0.subitems[1]",
-		},
-		{
-			name:     "real config path with array",
-			input:    "/namespaces/0/storage-engine",
-			expected: "namespaces[0].storage-engine",
-		},
-		{
-			name:     "empty array without parent",
-			input:    "/-",
-			expected: "array[+]",
-		},
-		{
-			name:     "simple nested path",
-			input:    "/service/logging/level",
-			expected: "service.logging.level",
-		},
-		{
-			name:     "path with multiple slashes",
-			input:    "//service//logging//",
-			expected: "service.logging",
-		},
-		{
-			name:     "only numeric index",
-			input:    "/0",
-			expected: "0",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := formatPath(tt.input)
-			if result != tt.expected {
-				t.Errorf("formatPath(%q) = %q, want %q", tt.input, result, tt.expected)
-			}
-		})
-	}
-}
-
 // TestFormatNumber tests the formatNumber function with various numeric edge cases
 func TestFormatNumber(t *testing.T) {
 	tests := []struct {
@@ -1902,173 +1431,6 @@ func TestFormatNumber(t *testing.T) {
 			result := formatNumber(tt.input)
 			if result != tt.expected {
 				t.Errorf("formatNumber(%v) = %q, want %q", tt.input, result, tt.expected)
-			}
-		})
-	}
-}
-
-// TestGetParentPath tests the getParentPath function
-func TestGetParentPath(t *testing.T) {
-	tests := []struct {
-		name     string
-		input    string
-		expected string
-	}{
-		{
-			name:     "path with one element",
-			input:    "/service",
-			expected: "",
-		},
-		{
-			name:     "empty path",
-			input:    "",
-			expected: "",
-		},
-		{
-			name:     "root level",
-			input:    "/",
-			expected: "",
-		},
-		{
-			name:     "nested path",
-			input:    "/service/logging/level",
-			expected: "/service/logging",
-		},
-		{
-			name:     "array index",
-			input:    "/items/0",
-			expected: "/items",
-		},
-		{
-			name:     "deeply nested",
-			input:    "/a/b/c/d/e/f",
-			expected: "/a/b/c/d/e",
-		},
-		{
-			name:     "two elements",
-			input:    "/service/logging",
-			expected: "/service",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := getParentPath(tt.input)
-			if result != tt.expected {
-				t.Errorf("getParentPath(%q) = %q, want %q", tt.input, result, tt.expected)
-			}
-		})
-	}
-}
-
-// TestIsArrayIndex tests the isArrayIndex function
-func TestIsArrayIndex(t *testing.T) {
-	tests := []struct {
-		name     string
-		input    string
-		expected bool
-	}{
-		{
-			name:     "numeric index",
-			input:    "/items/0",
-			expected: true,
-		},
-		{
-			name:     "non-numeric",
-			input:    "/items/test",
-			expected: false,
-		},
-		{
-			name:     "array append",
-			input:    "/items/-",
-			expected: false,
-		},
-		{
-			name:     "empty path",
-			input:    "",
-			expected: false,
-		},
-		{
-			name:     "only index",
-			input:    "/0",
-			expected: true,
-		},
-		{
-			name:     "multiple digit index",
-			input:    "/items/123",
-			expected: true,
-		},
-		{
-			name:     "path with properties",
-			input:    "/properties/name",
-			expected: false,
-		},
-		{
-			name:     "root",
-			input:    "/",
-			expected: false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := isArrayIndex(tt.input)
-			if result != tt.expected {
-				t.Errorf("isArrayIndex(%q) = %v, want %v", tt.input, result, tt.expected)
-			}
-		})
-	}
-}
-
-// TestIsArrayPath tests the isArrayPath function
-func TestIsArrayPath(t *testing.T) {
-	tests := []struct {
-		name     string
-		input    string
-		expected bool
-	}{
-		{
-			name:     "array append",
-			input:    "/items/-",
-			expected: true,
-		},
-		{
-			name:     "numeric index",
-			input:    "/items/0",
-			expected: true,
-		},
-		{
-			name:     "non-array",
-			input:    "/service/name",
-			expected: false,
-		},
-		{
-			name:     "empty path",
-			input:    "",
-			expected: false,
-		},
-		{
-			name:     "root array append",
-			input:    "/-",
-			expected: true,
-		},
-		{
-			name:     "multiple digit index",
-			input:    "/items/999",
-			expected: true,
-		},
-		{
-			name:     "properties path",
-			input:    "/properties/test",
-			expected: false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := isArrayPath(tt.input)
-			if result != tt.expected {
-				t.Errorf("isArrayPath(%q) = %v, want %v", tt.input, result, tt.expected)
 			}
 		})
 	}
@@ -2266,103 +1628,6 @@ func TestFormatCompactValue(t *testing.T) {
 	}
 }
 
-// TestGetValueByJSONPath tests the getValueByJSONPath function
-func TestGetValueByJSONPath(t *testing.T) {
-	testData := map[string]any{
-		"service": map[string]any{
-			"logging": map[string]any{
-				"level": "info",
-				"port":  3000,
-			},
-			"proto-fd-max": 15000,
-		},
-		"namespaces": []any{
-			map[string]any{
-				"name":               "test",
-				"replication-factor": 2,
-			},
-			map[string]any{
-				"name":               "prod",
-				"replication-factor": 3,
-			},
-		},
-	}
-
-	tests := []struct {
-		name      string
-		path      string
-		expectOk  bool
-		expectVal any
-	}{
-		{
-			name:      "valid nested path",
-			path:      "/service/logging/level",
-			expectOk:  true,
-			expectVal: "info",
-		},
-		{
-			name:      "valid top level",
-			path:      "/service",
-			expectOk:  true,
-			expectVal: testData["service"],
-		},
-		{
-			name:      "path to non-existent key",
-			path:      "/service/nonexistent",
-			expectOk:  false,
-			expectVal: nil,
-		},
-		{
-			name:      "array with valid index",
-			path:      "/namespaces/0/name",
-			expectOk:  true,
-			expectVal: "test",
-		},
-		{
-			name:      "array out of bounds",
-			path:      "/namespaces/5",
-			expectOk:  false,
-			expectVal: nil,
-		},
-		{
-			name:      "empty path",
-			path:      "",
-			expectOk:  true,
-			expectVal: testData,
-		},
-		{
-			name:      "root slash only",
-			path:      "/",
-			expectOk:  true,
-			expectVal: testData,
-		},
-		{
-			name:      "negative array index",
-			path:      "/namespaces/-1",
-			expectOk:  false,
-			expectVal: nil,
-		},
-		{
-			name:      "path through array to nested value",
-			path:      "/namespaces/1/replication-factor",
-			expectOk:  true,
-			expectVal: 3,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			val, ok := getValueByJSONPath(testData, tt.path)
-			if ok != tt.expectOk {
-				t.Errorf("getValueByJSONPath(%q) ok = %v, want %v", tt.path, ok, tt.expectOk)
-			}
-			if tt.expectOk && !reflect.DeepEqual(val, tt.expectVal) {
-				t.Errorf("getValueByJSONPath(%q) val = %v, want %v", tt.path, val, tt.expectVal)
-			}
-		})
-	}
-}
-
 // TestNoRawMapOutput tests that no raw Go maps are ever displayed in diff output
 func TestNoRawMapOutput(t *testing.T) {
 	// Test various complex scenarios that previously showed raw maps
@@ -2419,51 +1684,164 @@ func TestNoRawMapOutput(t *testing.T) {
 				t.Errorf("formatValue returned raw map: %s", arrayResult)
 			}
 
-			// Test formatValueDetails output
-			output := formatValueDetails(tc.schema)
+			// Test formatDetails output
+			output := formatDetails(map[string]any{"setting": tc.schema}, detailPrefix)
 
 			if strings.Contains(output, "map[") {
-				t.Errorf("printNestedSchema output contains raw map:\n%s", output)
+				t.Errorf("formatDetails output contains raw map:\n%s", output)
 			}
 			if strings.Contains(output, "interface{}") {
-				t.Errorf("printNestedSchema output contains interface{} type:\n%s", output)
+				t.Errorf("formatDetails output contains interface{} type:\n%s", output)
 			}
 		})
 	}
 }
 
-// TestInvalidChangeType tests that invalid change types cause an error (fail fast)
-func TestInvalidChangeType(t *testing.T) {
-	// Create a mock schema change with invalid type
-	changes := []SchemaChange{
+// TestVersionsDiffShowsParameters tests that the output has parameters, and not the
+// keywords of the schemas.
+func TestVersionsDiffShowsParameters(t *testing.T) {
+	require.NoError(t, InitializeGlobals())
+
+	run := func(t *testing.T, args ...string) string {
+		t.Helper()
+
+		var err error
+
+		output := captureStdout(func() {
+			cmd := newDiffVersionsCmd()
+			require.NoError(t, cmd.ParseFlags(args[2:]))
+			err = runVersionsDiff(cmd, args[:2])
+		})
+		require.NoError(t, err)
+
+		return output
+	}
+
+	t.Run("6.4.0 to 7.0.0", func(t *testing.T) {
+		output := run(t, "6.4.0", "7.0.0")
+
+		for _, want := range []string{
+			"Total changes: 60 (37 additions, 14 removals, 9 modifications)\n",
+			"  ❌ namespaces.memory-size\n",
+			"  ❌ namespaces.index-type.mounts-size-limit for flash, pmem\n",
+			"  ❌ namespaces.storage-engine.serialize-tomb-raider for pmem\n",
+			"  🔄 namespaces.storage-engine for memory\n     → Now needs one of: data-size or devices or files\n",
+			"  🔄 service.cluster-name\n     → Required changed from: No to: Yes\n",
+			"  🔄 service.debug-allocations\n     → Type changed from: string to: boolean\n" +
+				"     → Default changed from: none to: No\n" +
+				"     → Allowed values changed from: none, transient, persistent, all to: not set\n",
+		} {
+			assert.Contains(t, output, want)
+		}
+
+		for _, unwanted := range []string{"oneOf[", "required[", ".enterpriseOnly", ".enum", "SECTION: GENERAL"} {
+			assert.NotContains(t, output, unwanted)
+		}
+	})
+
+	t.Run("compact", func(t *testing.T) {
+		output := run(t, "7.0.0", "7.1.0", "--compact", "--filter-path", "namespaces")
+
+		for _, want := range []string{
+			"- namespaces.storage-engine.write-block-size for device (removed)\n",
+			"+ namespaces.storage-engine.flush-size for device, memory (integer, default: 1048576)\n",
+			"~ namespaces.max-record-size (default: 0 → 1048576, maximum: 4294967295 → 8388608)\n",
+			"~ namespaces.storage-engine.compression for memory (enterprise edition only: No → Yes)\n",
+		} {
+			assert.Contains(t, output, want)
+		}
+
+		assert.NotContains(t, output, "service.")
+	})
+
+	t.Run("sections", func(t *testing.T) {
+		output := run(t, "8.0.0", "8.1.0")
+		assert.Contains(t, output, "  ❌ network.info\n")
+		assert.Contains(t, output, "  ✅ network.admin\n     → Needs one of: port or (tls-name and tls-port)\n")
+		assert.Contains(t, output, "     → port:\n     →   Default: 0\n")
+		assert.NotContains(t, output, "network.admin.port")
+
+		output = run(t, "4.7.0", "4.8.0", "--compact")
+		assert.Contains(t, output, "+ namespaces.storage-engine for pmem (section, 19 parameters)\n")
+
+		output = run(t, "6.2.0", "7.0.0")
+		assert.Contains(t, output, "  ✅ namespaces.sindex-type\n")
+		assert.Contains(t, output, "     → for flash, pmem:\n")
+		assert.NotContains(t, output, "mounts for ")
+
+		output = run(t, "4.2.0", "4.3.0", "--compact")
+		assert.Contains(t, output, "~ namespaces.index-type (type: string → section, ")
+	})
+}
+
+func TestFormatChange(t *testing.T) {
+	tests := []struct {
+		name             string
+		change           param.Change
+		verbose, compact string
+	}{
 		{
-			Path: "/test/path",
-			Type: ChangeType("invalid_type"), // This should trigger an error
+			"large number", param.Change{
+				Path: "a.b", New: map[string]any{"type": "integer", "maximum": json.Number("18446744073709551615")},
+			},
+			"  ✅ a.b\n     → Maximum: 18446744073709551615\n     → Type: integer\n", "+ a.b (integer)\n",
+		},
+		{
+			"required", param.Change{Path: "a.b", New: map[string]any{"type": "string", param.Required: true}},
+			"  ✅ a.b\n     → Required: Yes\n     → Type: string\n", "+ a.b (string, required)\n",
+		},
+		{
+			"empty text",
+			param.Change{
+				Path: "a.b",
+				Old:  map[string]any{},
+				New:  map[string]any{},
+				Settings: []param.Setting{
+					{Name: "default", Old: "", New: "x"},
+					{Name: "minimum", New: json.Number("1")},
+				},
+			},
+			"  🔄 a.b\n     → Default changed from: \"\" to: x\n     → Minimum changed from: not set to: 1\n",
+			"~ a.b (default: \"\" → x, minimum: not set → 1)\n",
+		},
+		{
+			"rules",
+			param.Change{
+				Path:    "a",
+				Section: true,
+				Old:     map[string]any{},
+				New:     map[string]any{},
+				Settings: []param.Setting{
+					{Name: param.NeedsOneOf, Old: "b or c"},
+					{Name: param.Rules, New: map[string]any{}},
+				},
+			},
+			"  🔄 a\n     → No longer needs one of: b or c\n" +
+				"     → The rules for which parameters are needed together changed\n",
+			"~ a (no longer needs one of: b or c, the rules for which parameters are needed together changed)\n",
+		},
+		{
+			"whole file", param.Change{
+				Old: map[string]any{}, New: map[string]any{},
+				Settings: []param.Setting{{Name: param.NeedsOneOf, Old: "b", New: "c"}},
+			},
+			"  🔄 configuration file\n     → Needs one of changed from: b to: c\n",
+			"~ configuration file (needs one of changed from: b to: c)\n",
+		},
+		{
+			"section with one parameter", param.Change{
+				Path: "a", Section: true, New: map[string]any{param.Required: true},
+				Within: []param.Change{{Path: "a.b", New: map[string]any{"type": "string"}}},
+			},
+			"  ✅ a\n     → Required: Yes\n     → b:\n     →   Type: string\n", "+ a (section, 1 parameter)\n",
 		},
 	}
 
-	validSections := map[string]bool{"test": true}
-	summary, err := groupChangesBySection(changes, "1.0.0", "2.0.0", validSections)
-
-	// Should return an error for unknown change type (fail fast)
-	if err == nil {
-		t.Fatal("Expected error for invalid change type, but got nil")
-	}
-
-	// Verify the error message contains relevant information
-	expectedErrMsg := "unknown change type \"invalid_type\""
-	if !strings.Contains(err.Error(), expectedErrMsg) {
-		t.Errorf("Error message should contain %q, got: %v", expectedErrMsg, err)
-	}
-
-	// Summary should be empty due to error
-	if summary.TotalAdditions != 0 || summary.TotalRemovals != 0 || summary.TotalModified != 0 {
-		t.Errorf(
-			"Expected empty summary on error, got: additions=%d, removals=%d, modifications=%d",
-			summary.TotalAdditions,
-			summary.TotalRemovals,
-			summary.TotalModified,
-		)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.verbose, formatChange(tt.change, true))
+			assert.Equal(t, tt.compact, formatChange(tt.change, false))
+		})
 	}
 }
 
@@ -2524,38 +1902,6 @@ func TestInvalidFilterValidation(t *testing.T) {
 				if err != nil {
 					t.Errorf("Expected no error but got: %v", err)
 				}
-			}
-		})
-	}
-}
-
-// TestUnwrapParentheses tests the unwrapParentheses helper function for edge cases
-func TestUnwrapParentheses(t *testing.T) {
-	tests := []struct {
-		name     string
-		input    string
-		expected string
-	}{
-		{name: "empty string", input: "", expected: ""},
-		{name: "single character", input: "x", expected: "x"},
-		{name: "two characters not parens", input: "ab", expected: "ab"},
-		{name: "only opening paren", input: "(", expected: "("},
-		{name: "only closing paren", input: ")", expected: ")"},
-		{name: "empty parens", input: "()", expected: ""},
-		{name: "wrapped string", input: "(hello)", expected: "hello"},
-		{name: "nested parens", input: "((nested))", expected: "(nested)"},
-		{name: "only opening at start", input: "(hello", expected: "(hello"},
-		{name: "only closing at end", input: "hello)", expected: "hello)"},
-		{name: "parens in middle", input: "hel(lo", expected: "hel(lo"},
-		{name: "multiple pairs", input: "()()", expected: ")("}, // Only unwraps outer pair
-		{name: "long wrapped string", input: "(this is a long string)", expected: "this is a long string"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := unwrapParentheses(tt.input)
-			if result != tt.expected {
-				t.Errorf("unwrapParentheses(%q) = %q, want %q", tt.input, result, tt.expected)
 			}
 		})
 	}

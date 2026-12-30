@@ -1,11 +1,11 @@
 module github.com/aerospike/asconfig
 
-go 1.26.11
+go 1.26.12
 
 require (
-	github.com/aerospike/aerospike-client-go/v8 v8.9.0
-	github.com/aerospike/aerospike-management-lib v1.12.2-0.20261202174008-18555c54fe0e
-	github.com/aerospike/tools-common-go v0.5.1
+	github.com/aerospike/aerospike-client-go/v8 v8.11.0
+	github.com/aerospike/aerospike-management-lib v1.12.2-0.20261224095743-ceb363448bed
+	github.com/aerospike/tools-common-go v0.5.2-0.20261224091043-78a7bd9d668a
 	github.com/bombsimon/logrusr/v4 v4.2.0
 	github.com/docker/docker v28.5.2+incompatible
 	github.com/docker/go-connections v0.8.2
@@ -15,7 +15,6 @@ require (
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
 	github.com/stretchr/testify v1.12.1
-	github.com/wI2L/jsondiff v0.7.1
 	gopkg.in/yaml.v3 v3.0.1
 )
 
@@ -45,10 +44,6 @@ require (
 	github.com/spf13/cast v1.10.0 // indirect
 	github.com/spf13/viper v1.21.0 // indirect
 	github.com/subosito/gotenv v1.6.0 // indirect
-	github.com/tidwall/gjson v1.20.6 // indirect
-	github.com/tidwall/match v1.2.0 // indirect
-	github.com/tidwall/pretty v1.3.1 // indirect
-	github.com/tidwall/sjson v1.2.11 // indirect
 	github.com/wadey/gocovmerge v0.0.0-20160331181800-b5bfa59ec0ad // indirect
 	github.com/x448/float16 v0.8.4 // indirect
 	github.com/xeipuuv/gojsonpointer v0.0.0-20190905194746-02993c407bfb // indirect
@@ -71,7 +66,7 @@ require (
 	golang.org/x/tools v0.53.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/inf.v0 v0.9.1 // indirect
-	k8s.io/apimachinery v0.37.2 // indirect
+	k8s.io/apimachinery v0.37.3 // indirect
 	sigs.k8s.io/json v0.0.0-20260909141634-11ed52e25bc5 // indirect
 )
 

@@ -1,0 +1,522 @@
+# What to do about each parameter that a server version removed, and what else an
+# upgrade needs. 'asconfig upgrade' reads it.
+#
+# A new server version needs an entry in 'removed' for each parameter that its schema
+# doesn't have any more: a test fails without it. The texts come from the server's
+# messages for obsolete parameters (as/src/base/cfg.c), the special upgrade guides, and
+# the tables of configuration items in the release notes.
+#
+# removed:
+#   version  the first one without the parameters
+#   params   paths, as 'asconfig list parameters' prints them. A section is a path too
+#   types    the types of the section that lost it, if other types still have it
+#   when     in-memory:   only for a namespace with its data in memory
+#            memory-only: only for one that isn't on devices or in files either
+#            Such an entry goes before the one for every namespace
+#   kind     rename:   the same place, value and meaning
+#            move:     the same value and meaning, in another section
+#            computed: the code has the rule for the new value
+#            decide:   needs a decision
+#            remove:   has no replacement
+#   to       the path of the replacement, for rename, move and computed
+#   off      a value that means that it isn't used, so that it can just be removed
+#   text     what to know or decide, after the kind
+#   link     a page of the documentation, below https://aerospike.com/docs/database/
+
+removed:
+  # 7.1.0 and later
+  - version: 8.1.0
+    params: [network.info]
+    kind: remove
+    text: >-
+      The info port is gone, and the server ignores this section, with a warning. The admin port, which is new, uses 3003
+      by convention.
+    link: release/8-1-0/
+  - version: 8.1.0
+    params: [logging.info-port]
+    kind: remove
+  - version: 8.1.0
+    params: [mod-lua.allow-unsafe-lua]
+    kind: remove
+    text: Only later releases of 8.1 have it again.
+  - version: 7.1.0
+    params: [namespaces.storage-engine.write-block-size]
+    kind: computed
+    to: namespaces.storage-engine.flush-size
+    text: Write blocks are always 8M.
+    link: advanced/special-upgrades/710-upgrade/
+  - version: 7.1.0
+    params: [namespaces.storage-engine.post-write-queue]
+    kind: computed
+    to: namespaces.storage-engine.post-write-cache
+    link: advanced/special-upgrades/710-upgrade/
+  - version: 7.1.0
+    params: [namespaces.evict-sys-memory-pct]
+    kind: decide
+    off: 0
+    text: >-
+      To evict by the memory that indexes use, set indexes-memory-budget and evict-indexes-memory-pct, and by the data,
+      storage-engine.evict-used-pct. The server ignores it from 7.0.0.12 and 7.1.0.3 on, and doesn't start with it from
+      7.2.0 on.
+    link: manage/namespace/retention/
+
+  # 7.0.0
+  - version: 7.0.0
+    params: [namespaces.storage-engine.min-avail-pct]
+    kind: rename
+    to: namespaces.storage-engine.stop-writes-avail-pct
+    link: advanced/special-upgrades/700-upgrade/
+  - version: 7.0.0
+    params: [namespaces.storage-engine.max-used-pct]
+    kind: rename
+    to: namespaces.storage-engine.stop-writes-used-pct
+    link: advanced/special-upgrades/700-upgrade/
+  - version: 7.0.0
+    params: [namespaces.index-type.mounts-size-limit]
+    kind: rename
+    to: namespaces.index-type.mounts-budget
+    link: advanced/special-upgrades/700-upgrade/
+  - version: 7.0.0
+    params: [namespaces.sindex-type.mounts-size-limit]
+    kind: rename
+    to: namespaces.sindex-type.mounts-budget
+    link: advanced/special-upgrades/700-upgrade/
+  - version: 7.0.0
+    params: [namespaces.index-type.mounts-high-water-pct]
+    kind: rename
+    to: namespaces.index-type.evict-mounts-pct
+    link: advanced/special-upgrades/700-upgrade/
+  - version: 7.0.0
+    params: [namespaces.sindex-type.mounts-high-water-pct]
+    kind: rename
+    to: namespaces.sindex-type.evict-mounts-pct
+    link: advanced/special-upgrades/700-upgrade/
+  - version: 7.0.0
+    params: [namespaces.high-water-disk-pct]
+    when: memory-only
+    kind: remove
+    text: >-
+      It did nothing in a namespace that is only in memory. Its replacement, storage-engine.evict-used-pct, does: it evicts
+      by data-size.
+    link: advanced/special-upgrades/700-upgrade/
+  - version: 7.0.0
+    params: [namespaces.high-water-disk-pct]
+    kind: move
+    to: namespaces.storage-engine.evict-used-pct
+    off: 0
+    link: advanced/special-upgrades/700-upgrade/
+  - version: 7.0.0
+    params: [namespaces.memory-size]
+    when: in-memory
+    kind: decide
+    text: >-
+      The server allocates the memory for the data when it starts, and the indexes use memory outside of it. Both have
+      to fit in the host's memory. With Database 7.1.0 and later, indexes-memory-budget limits the memory of the indexes.
+    link: advanced/special-upgrades/700-upgrade/
+  - version: 7.0.0
+    params: [namespaces.memory-size]
+    kind: decide
+    text: >-
+      It limited the memory of the indexes, and writes stopped at stop-writes-pct of it, 90 by default. With Database 7.1.0
+      and later, indexes-memory-budget limits the indexes. Without it, only stop-writes-sys-memory-pct applies, to the
+      memory of the whole host.
+    link: manage/namespace/retention/
+  - version: 7.0.0
+    params: [namespaces.stop-writes-pct]
+    kind: decide
+    text: >-
+      stop-writes-sys-memory-pct is the closest, with a default of 90. It is a percentage of the host's memory, and not of
+      memory-size.
+    link: manage/namespace/retention/
+  - version: 7.0.0
+    params: [namespaces.high-water-memory-pct]
+    kind: decide
+    off: 0
+    text: >-
+      To evict by the data, set storage-engine.evict-used-pct, and by the memory that indexes use, from 7.1.0 on,
+      indexes-memory-budget and evict-indexes-memory-pct. Without them, the namespace doesn't evict by memory.
+    link: manage/namespace/retention/
+  - version: 7.0.0
+    params: [namespaces.storage-engine.data-in-memory]
+    kind: decide
+    off: false
+    text: >-
+      Use storage-engine memory, with the same devices or files. The server allocates as much memory as the devices or
+      files have, so they may have to be smaller.
+    link: advanced/special-upgrades/700-upgrade/
+  - version: 7.0.0
+    params: [namespaces.storage-engine.commit-min-size]
+    kind: remove
+    link: advanced/special-upgrades/700-upgrade/
+  - version: 7.0.0
+    params: [namespaces.storage-engine.serialize-tomb-raider]
+    types: [pmem]
+    kind: remove
+    text: Only storage-engine device has it.
+  - version: 7.0.0
+    params: [service.salt-allocations]
+    kind: remove
+    text: poison-allocations and quarantine-allocations are new, for finding errors in the use of memory.
+
+  # 6.x
+  - version: 6.4.0
+    params: [namespaces.single-bin]
+    kind: decide
+    off: false
+    text: >-
+      Namespaces with a single bin have to be converted with Database 6.4.0.18 or a later release of 6.4.0, before any
+      newer version. Follow the steps of the guide exactly.
+    link: advanced/special-upgrades/640-upgrade/
+  - version: 6.4.0
+    params: [namespaces.data-in-index]
+    kind: decide
+    off: false
+    text: It was for namespaces with a single bin, which have to be converted.
+    link: advanced/special-upgrades/640-upgrade/
+  - version: 6.4.0
+    params: [logging.job, logging.mon, logging.paxos, logging.rbuffer, namespaces.storage-engine.scheduler-mode]
+    kind: remove
+  - version: 6.4.0
+    params: [service.batch-max-requests]
+    kind: remove
+    text: Database 7.1.0 and later have it again.
+  - version: 6.4.0
+    params: [xdr.dcs.max-used-service-threads]
+    kind: remove
+  - version: 6.3.0
+    params: [security.syslog]
+    kind: decide
+    text: >-
+      Use a syslog sink in the logging section, with the context audit, and set what to report in the log section of
+      security.
+    link: manage/security/audit-trail/
+  - version: 6.1.0
+    params: [namespaces.sindex]
+    kind: remove
+  - version: 6.0.0
+    params: [namespaces.background-scan-max-rps]
+    kind: rename
+    to: namespaces.background-query-max-rps
+    link: advanced/special-upgrades/600-upgrade/
+  - version: 6.0.0
+    params: [namespaces.single-scan-threads]
+    kind: rename
+    to: namespaces.single-query-threads
+    link: advanced/special-upgrades/600-upgrade/
+  - version: 6.0.0
+    params: [service.scan-max-done]
+    kind: rename
+    to: service.query-max-done
+    link: advanced/special-upgrades/600-upgrade/
+  - version: 6.0.0
+    params: [service.scan-threads-limit]
+    kind: rename
+    to: service.query-threads-limit
+    link: advanced/special-upgrades/600-upgrade/
+  - version: 6.0.0
+    params: [logging.scan]
+    kind: remove
+    text: The context query has these messages.
+  - version: 6.0.0
+    params:
+      - service.batch-without-digests
+      - service.paxos-single-replica-limit
+      - service.proto-slow-netio-sleep-ms
+      - service.query-batch-size
+      - service.query-in-transaction-thread
+      - service.query-long-q-max-size
+      - service.query-priority
+      - service.query-priority-sleep-us
+      - service.query-rec-count-bound
+      - service.query-req-in-query-thread
+      - service.query-req-max-inflight
+      - service.query-short-q-max-size
+      - service.query-threads
+      - service.query-threshold
+      - service.query-untracked-time-ms
+      - service.query-worker-threads
+    kind: remove
+    link: advanced/special-upgrades/600-upgrade/
+
+  # 5.x
+  - version: 5.7.0
+    params: [security.enable-security]
+    kind: decide
+    text: >-
+      The security section turns security on by itself. If this is false, remove the whole section, or the server starts
+      with security on.
+  - version: 5.7.0
+    params: [security.enable-ldap]
+    kind: decide
+    text: >-
+      The ldap section turns LDAP on by itself. If this is false, remove the whole ldap section.
+  - version: 5.7.0
+    params: [security.ldap-login-threads]
+    kind: move
+    to: security.ldap.login-threads
+  - version: 5.7.0
+    params: [security.ldap.session-ttl]
+    kind: move
+    to: security.session-ttl
+  - version: 5.7.0
+    params:
+      - service.query-buf-size
+      - service.query-bufpool-size
+      - service.query-microbenchmark
+      - service.query-pre-reserve-partitions
+      - service.sindex-gc-max-rate
+    kind: remove
+  - version: 5.6.0
+    params: [namespaces.sets.set-disable-eviction]
+    kind: rename
+    to: namespaces.sets.disable-eviction
+  - version: 5.6.0
+    params: [namespaces.sets.set-stop-writes-count]
+    kind: rename
+    to: namespaces.sets.stop-writes-count
+  - version: 5.2.0
+    params: [logging.predexp]
+    kind: rename
+    to: logging.exp
+  - version: 5.2.0
+    params: [xdr.dcs.namespaces.ship-only-specified-bins]
+    kind: decide
+    off: false
+    text: >-
+      Use bin-policy. The upgrade has to go through Database 5.2.0 with bin-policy only-specified.
+    link: advanced/special-upgrades/bin-projection-upgrade/
+  - version: 5.1.0
+    params: [service.hist-track-back, service.hist-track-slice, service.hist-track-thresholds]
+    kind: remove
+  - version: 5.0.0
+    params:
+      - logging.xdr-http
+      - namespaces.allow-nonxdr-writes
+      - namespaces.allow-xdr-writes
+      - namespaces.enable-xdr
+      - namespaces.ns-forward-xdr-writes
+      - namespaces.sets-enable-xdr
+      - namespaces.sets.set-enable-xdr
+      - namespaces.xdr-remote-datacenters
+      - xdr.datacenters
+      - xdr.enable-change-notification
+      - xdr.enable-xdr
+      - xdr.forward-xdr-writes
+      - xdr.xdr-client-threads
+      - xdr.xdr-compression-threshold
+      - xdr.xdr-delete-shipping-enabled
+      - xdr.xdr-digestlog-iowait-ms
+      - xdr.xdr-digestlog-path
+      - xdr.xdr-hotkey-time-ms
+      - xdr.xdr-info-port
+      - xdr.xdr-info-timeout
+      - xdr.xdr-max-ship-bandwidth
+      - xdr.xdr-max-ship-throughput
+      - xdr.xdr-min-digestlog-free-pct
+      - xdr.xdr-nsup-deletes-enabled
+      - xdr.xdr-read-threads
+      - xdr.xdr-ship-bins
+      - xdr.xdr-ship-delay
+      - xdr.xdr-shipping-enabled
+      - xdr.xdr-write-timeout
+    kind: decide
+    text: >-
+      The configuration of XDR is another one from 5.0.0 on: the xdr section has the datacenters, and each has the
+      namespaces that it gets.
+    link: manage/xdr/parameters/
+
+  # 4.x
+  - version: 4.9.0
+    params: [service.fabric-dump-msgs]
+    kind: remove
+  - version: 4.8.0
+    params: [service.enable-benchmarks-svc]
+    kind: remove
+  - version: 4.7.0
+    params: [service.scan-max-active]
+    kind: remove
+  - version: 4.7.0
+    params: [service.scan-max-udf-transactions]
+    kind: decide
+    text: The namespace's background-scan-max-rps limits these scans, by records per second.
+  - version: 4.7.0
+    params: [service.scan-threads]
+    kind: decide
+    text: Use scan-threads-limit, and single-scan-threads in the namespaces.
+  - version: 4.7.0
+    params: [service.transaction-queues, service.transaction-threads-per-queue]
+    kind: decide
+    text: service-threads has this role. Its default is right for most hosts.
+  - version: 4.5.1
+    params: [namespaces.disable-nsup]
+    kind: decide
+    off: false
+    text: Set the namespace's nsup-period to 0 instead.
+  - version: 4.5.1
+    params: [service.nsup-period]
+    kind: decide
+    text: Set it in each namespace.
+  - version: 4.5.1
+    params: [service.object-size-hist-period]
+    kind: decide
+    text: Set nsup-hist-period in each namespace.
+  - version: 4.5.1
+    params: [namespaces.cold-start-evict-ttl, namespaces.max-ttl, service.nsup-delete-sleep, service.prole-extra-ttl]
+    kind: remove
+  - version: 4.4.0
+    params: [logging.compression, logging.demarshal, service.batch-priority, service.batch-threads]
+    kind: remove
+  - version: 4.3.1
+    params: [namespaces.storage-engine.disable-odirect]
+    kind: decide
+    off: false
+    text: read-page-cache is the closest.
+  - version: 4.3.1
+    params: [namespaces.storage-engine.fsync-max-sec]
+    kind: remove
+    text: Files are written directly by default. See direct-files.
+  - version: 4.3.1
+    params: [service.transaction-pending-limit]
+    kind: decide
+    text: Set it in each namespace.
+  - version: 4.3.1
+    params: [mod-lua.system-path, namespaces.storage-engine.enable-osync]
+    kind: remove
+  - version: 4.3.0
+    params: [service.nsup-startup-evict]
+    kind: remove
+  - version: 4.2.0
+    params: [namespaces.obj-size-hist-max, namespaces.partition-tree-locks]
+    kind: remove
+
+# Defaults that differ between the schemas, and not between the servers: the schemas
+# have what the server that they were made from had found or was given.
+sameDefaults:
+  - service.node-id
+  - service.feature-key-file
+  - service.feature-key-files
+  # A context that a log doesn't have is at critical in every version.
+  - logging
+  # It was none, and is false.
+  - service.debug-allocations
+
+# Parameters that are new, with a default that changes what the server does. 'params' are
+# the paths of today.
+newDefaults:
+  - version: 8.2.0
+    params: [mod-lua.allow-unsafe-lua]
+    text: >-
+      It is false by default from 8.2.0 on, so UDFs can't use the os, io and debug modules of Lua, or load native ones. To
+      keep that, set it to true.
+    link: advanced/special-upgrades/820-upgrade/
+  - version: 6.3.0
+    params: [namespaces.storage-engine.stop-writes-used-pct]
+    types: [device, pmem]
+    text: It is new since 6.3.0, as max-used-pct, and is 70 by default. Writes stop when 70% of the storage is used.
+    link: manage/namespace/retention/
+  - version: 6.3.0
+    params: [namespaces.stop-writes-sys-memory-pct]
+    text: It is new since 6.3.0, and is 90 by default. Writes stop when 90% of the host's memory is used.
+    link: manage/namespace/retention/
+
+# What the server still accepts, with a warning in its log. Database 8.1.0 says that
+# the next epic, which is 9, removes these.
+deprecated:
+  - version: 8.1.0
+    params: [service.group, service.user, service.pidfile]
+    text: It has no use with systemd.
+    link: release/8-1-0/
+  - version: 8.1.0
+    params: [service.proto-fd-idle-ms]
+    link: release/8-1-0/
+  - version: 8.1.0
+    params: [service.vault-ca, service.vault-namespace, service.vault-path, service.vault-token-file, service.vault-url]
+    text: Aerospike Secret Agent can read secrets from Vault.
+    link: release/8-1-0/
+  - version: 8.1.0
+    params: [service.auto-pin]
+    value: adq
+    link: release/8-1-0/
+  - version: 8.1.0
+    params: [network.heartbeat.mode]
+    value: multicast
+    text: Use mesh.
+    link: release/8-1-0/
+  - version: 8.1.0
+    params: [network.heartbeat.addresses]
+    text: The heartbeat uses fabric's address if it has none.
+    link: release/8-1-0/
+  - version: 8.1.2
+    params: [namespaces.sets.enable-index]
+    value: true
+    text: Create the index with 'manage sindex create' in asadm.
+    link: release/8-1-2/
+
+# What to do that isn't in the config file, when an upgrade gets to or past a version.
+# 'when' is what the file has to have:
+#   persistence  a namespace on devices or in files, other than PMem
+#   memory-only  a namespace without them
+#   xdr          a datacenter
+#   gated        a feature that needs a feature key from 6.3.0 on
+tasks:
+  - version: 6.0.0
+    when: persistence
+    text: >-
+      The format of the storage is another one. Erase each device and file of a namespace, other than PMem, before the
+      node starts with 6.0.0 or later. Check for records close to write-block-size first.
+    link: advanced/special-upgrades/600-upgrade/
+  - version: 6.1.0
+    text: Find secondary indexes with names of more than 63 bytes, and create them again with shorter ones.
+    link: advanced/special-upgrades/610-upgrade/
+  - version: 6.3.0
+    when: gated
+    text: Check that the feature-key file has the keys for XDR, flash indexes, Vault and rack awareness that you use.
+    link: advanced/special-upgrades/630-upgrade/
+  - version: 7.0.0
+    text: Set cluster-name on every node of the running cluster, as it will be in the file, before the first upgrade.
+    link: advanced/special-upgrades/700-upgrade/
+  - version: 7.0.0
+    when: memory-only
+    text: Check namespaces that are only in memory for records of more than 8M, which can't be written any more.
+    link: advanced/special-upgrades/700-upgrade/
+  - version: 7.1.0
+    text: >-
+      Find maps with keys that aren't integers, strings or blobs, with asvalidation 2.0.0 or later, and change them and
+      the applications that write them.
+    link: advanced/special-upgrades/710-upgrade/
+  - version: 8.1.1
+    when: xdr
+    text: Check that every cluster that XDR ships to runs 5.0.0.3 or later.
+    link: "advanced/special-upgrades/#upgrade-xdr-source-clusters-to-database-811-and-later"
+  - version: 8.2.0
+    text: >-
+      Check lists and maps that are nested more than 64 levels deep, and UDFs that use what the Lua sandbox no longer
+      allows.
+    link: advanced/special-upgrades/820-upgrade/
+  - version: 8.2.1
+    text: Check that x86-64 hosts have a CPU of the level x86-64-v2, and whether hosts are in FIPS mode.
+    link: release/8-2-1/
+
+# The oldest version that the documentation has a direct upgrade from, for each version
+# from the given one on.
+direct:
+  - {to: 8.0.0, from: 7.1.0, link: release/8-1-0/}
+  - {to: 7.0.0, from: 6.0.0, link: advanced/special-upgrades/700-upgrade/}
+  - {to: 6.4.0, from: 6.0.0, link: advanced/special-upgrades/640-upgrade/}
+  - {to: 6.0.0, from: 5.7.0, link: advanced/special-upgrades/600-upgrade/}
+  - {to: 5.0.0, from: 4.9.0, link: advanced/special-upgrades/500-upgrade/}
+
+# The releases with the defect AER-6898, for clusters that use XDR. The upgrade from
+# one of them has its own steps.
+xdrDefect:
+  link: advanced/special-upgrades/xdr-stack-overflow-upgrade/
+  ranges:
+    - {first: 6.1.0.47, fixed: 6.2.0.0}
+    - {first: 6.2.0.37, fixed: 6.3.0.0}
+    - {first: 6.3.0.35, fixed: 6.3.0.36}
+    - {first: 6.4.0.30, fixed: 6.4.0.34}
+    - {first: 7.0.0.22, fixed: 7.1.0.0}
+    - {first: 7.1.0.14, fixed: 7.1.0.23}
+    - {first: 7.2.0.8, fixed: 7.2.0.17}
+    - {first: 8.0.0.3, fixed: 8.0.0.15}
+    - {first: 8.1.0.0, fixed: 8.1.2.0}

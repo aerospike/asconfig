@@ -1,13 +1,17 @@
+// Copyright 2025 Aerospike
+// SPDX-License-Identifier: Apache-2.0
+
 package cmd
 
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 
-	"github.com/wI2L/jsondiff"
+	"github.com/aerospike/asconfig/param"
 )
 
 // DiffOptions stores display configuration options.
@@ -15,23 +19,6 @@ type DiffOptions struct {
 	Verbose        bool
 	FilterSections map[string]struct{}
 }
-
-// ChangeType represents the type of change operation.
-type ChangeType string
-
-const (
-	Addition     ChangeType = "add"
-	Removal      ChangeType = "remove"
-	Modification ChangeType = "replace"
-)
-
-// ChangeTarget represents what type of element is being changed.
-type ChangeTarget int
-
-const (
-	Property ChangeTarget = iota
-	ArrayItem
-)
 
 // Schema field constants.
 const (
@@ -72,16 +59,6 @@ const (
 	booleanNoText      = "No"
 )
 
-// SchemaChange represents a single schema change.
-type SchemaChange struct {
-	Path         string
-	Type         ChangeType
-	OldValue     any
-	Value        any
-	OldFullValue any
-	NewFullValue any
-}
-
 // ChangeSummary groups changes by section and type.
 type ChangeSummary struct {
 	Sections          map[string]SectionChanges
@@ -96,142 +73,57 @@ type ChangeSummary struct {
 
 // SectionChanges groups changes by operation type.
 type SectionChanges struct {
-	Additions     []SchemaChange
-	Removals      []SchemaChange
-	Modifications []SchemaChange
+	Additions     []param.Change
+	Removals      []param.Change
+	Modifications []param.Change
 }
 
-// compareSchemas compares two schema objects and returns a summary of changes.
-func compareSchemas(
-	schemaLower, schemaUpper map[string]any,
-	lowerVersion, upperVersion string,
-) (ChangeSummary, error) {
-	patch, err := jsondiff.Compare(schemaLower, schemaUpper)
-	if err != nil {
-		return ChangeSummary{}, err
-	}
+// compareVersions compares the parameters of two versions and returns a summary of
+// the changes.
+func compareVersions(lower, upper *param.Catalog) ChangeSummary {
+	changes := param.Compare(lower, upper)
 
-	// Create schema changes from patch operations
-	changes := make([]SchemaChange, 0, len(patch))
-	for _, op := range patch {
-		change := SchemaChange{
-			Path:     op.Path,
-			Value:    op.Value,
-			OldValue: op.OldValue,
-		}
-
-		switch op.Type {
-		case string(Addition):
-			change.Type = Addition
-		case string(Removal):
-			change.Type = Removal
-		case string(Modification):
-			change.Type = Modification
-
-			// For array modifications, get the full old and new array values when needed
-			if isArrayIndex(op.Path) {
-				parentPath := getParentPath(op.Path)
-				if oldArray, ok := getValueByJSONPath(schemaLower, parentPath); ok {
-					change.OldFullValue = oldArray
-				}
-				if newArray, ok := getValueByJSONPath(schemaUpper, parentPath); ok {
-					change.NewFullValue = newArray
-				}
-			}
-		default:
-			// Handle unexpected operation types from jsondiff library
-			return ChangeSummary{}, fmt.Errorf("unsupported jsondiff operation type: %q at path %s", op.Type, op.Path)
-		}
-
-		changes = append(changes, change)
-	}
-
-	// Extract valid sections dynamically from both schemas
-	validSections := extractValidSections(schemaLower, schemaUpper)
-
-	// Group changes by section and operation type
-	summary, err := groupChangesBySection(changes, lowerVersion, upperVersion, validSections)
-	if err != nil {
-		return ChangeSummary{}, fmt.Errorf("failed to group changes by section: %w", err)
-	}
-	return summary, nil
-}
-
-// extractValidSections dynamically extracts all top-level sections from both schemas.
-func extractValidSections(schema1, schema2 map[string]any) map[string]bool {
-	validSections := make(map[string]bool)
-
-	// Extract sections from first schema
-	if props1, ok := schema1[propertiesField].(map[string]any); ok {
-		for section := range props1 {
-			validSections[section] = true
-		}
-	}
-
-	// Extract sections from second schema (in case of additions/removals)
-	if props2, ok := schema2[propertiesField].(map[string]any); ok {
-		for section := range props2 {
-			validSections[section] = true
-		}
-	}
-
-	return validSections
-}
-
-// groupChangesBySection groups schema changes by their section and operation type.
-func groupChangesBySection(
-	changes []SchemaChange,
-	lowerVersion, upperVersion string,
-	validSections map[string]bool,
-) (ChangeSummary, error) {
 	summary := ChangeSummary{
-		Sections:          make(map[string]SectionChanges),
-		LowerVersion:      lowerVersion,
-		UpperVersion:      upperVersion,
-		TotalChanges:      len(changes),
-		AvailableSections: make([]string, 0, len(validSections)),
+		Sections:     make(map[string]SectionChanges),
+		LowerVersion: lower.Version,
+		UpperVersion: upper.Version,
+		TotalChanges: len(changes),
 	}
 
-	// Group changes by section and type
 	for _, change := range changes {
-		section := extractSection(change.Path, validSections)
+		// The path is empty for a change of the whole file.
+		section, _, _ := strings.Cut(change.Path, ".")
+		if section == "" {
+			section = defaultSectionName
+		}
 
 		sectionChanges := summary.Sections[section]
 
-		switch change.Type {
-		case Addition:
+		switch {
+		case change.Added():
 			sectionChanges.Additions = append(sectionChanges.Additions, change)
 			summary.TotalAdditions++
-		case Removal:
+		case change.Removed():
 			sectionChanges.Removals = append(sectionChanges.Removals, change)
 			summary.TotalRemovals++
-		case Modification:
+		default:
 			sectionChanges.Modifications = append(sectionChanges.Modifications, change)
 			summary.TotalModified++
-		default:
-			// Fail fast on unknown change types instead of silently skipping
-			return ChangeSummary{}, fmt.Errorf("unknown change type %q at path %s", change.Type, change.Path)
 		}
 
 		summary.Sections[section] = sectionChanges
 	}
 
-	// Capture the complete list of available sections (including those without changes)
-	availableSet := make(map[string]struct{}, len(validSections))
-	for section := range validSections {
-		summary.AvailableSections = append(summary.AvailableSections, section)
-		availableSet[section] = struct{}{}
+	// Sections without changes are available too.
+	available := append(lower.TopSections(), upper.TopSections()...)
+	for section := range summary.Sections {
+		available = append(available, section)
 	}
 
-	// Ensure the synthetic general section is available for filtering when present
-	if _, exists := summary.Sections[defaultSectionName]; exists {
-		if _, alreadyIncluded := availableSet[defaultSectionName]; !alreadyIncluded {
-			summary.AvailableSections = append(summary.AvailableSections, defaultSectionName)
-		}
-	}
-	sort.Strings(summary.AvailableSections)
+	slices.Sort(available)
+	summary.AvailableSections = slices.Compact(available)
 
-	return summary, nil
+	return summary
 }
 
 // validateFilterSections validates that the provided filter sections exist in the available sections.
@@ -267,223 +159,166 @@ func validateFilterSections(filterSections map[string]struct{}, availableSection
 	return nil
 }
 
-// extractSection determines which section a path belongs to.
-func extractSection(path string, validSections map[string]bool) string {
-	parts := strings.Split(path, "/")
-
-	// Look for valid top-level section in the path
-	for _, part := range parts {
-		if part == "" || part == propertiesField || part == itemsField || isNumeric(part) {
-			continue
-		}
-
-		// If this is a valid section, return it
-		if _, ok := validSections[part]; ok {
-			return part
-		}
-	}
-
-	// If we didn't find a valid section, return "general"
-	return defaultSectionName
-}
-
 // ============================================================================
 // FORMATTING FUNCTIONS (Pure functions that return strings)
 // ============================================================================
 
-// formatChange is the master dispatcher that routes changes to appropriate formatters.
-// This is the single decision point for all change formatting.
-func formatChange(change SchemaChange, verbose bool) (string, error) {
-	target := getChangeTarget(change)
+const (
+	detailPrefix = "     → "
+	notSetText   = "not set"
+)
 
-	switch change.Type {
-	case Addition:
-		if target == ArrayItem {
-			return formatArrayItemAddition(change, verbose), nil
+// formatChange formats a change. Verbose output has a line for each detail.
+func formatChange(change param.Change, verbose bool) string {
+	name := changeName(change)
+
+	switch {
+	case change.Added() && verbose:
+		return fmt.Sprintf("  %s %s\n%s", iconAddition, name, formatNew(change, detailPrefix))
+	case change.Added():
+		return fmt.Sprintf("%s %s %s\n", additionPrefix, name, summarizeNew(change))
+	case change.Removed() && verbose:
+		return fmt.Sprintf("  %s %s\n", iconRemoval, name)
+	case change.Removed():
+		return fmt.Sprintf("%s %s (removed)\n", removalPrefix, name)
+	case verbose:
+		var result strings.Builder
+		fmt.Fprintf(&result, "  %s %s\n", iconModification, name)
+
+		for _, setting := range change.Settings {
+			result.WriteString(detailPrefix + formatSetting(setting) + "\n")
 		}
-		return formatPropertyAddition(change, verbose), nil
-	case Removal:
-		if target == ArrayItem {
-			return formatArrayItemRemoval(change, verbose), nil
-		}
-		return formatPropertyRemoval(change, verbose), nil
-	case Modification:
-		if target == ArrayItem {
-			return formatArrayItemModification(change, verbose), nil
-		}
-		return formatPropertyModification(change, verbose), nil
+
+		result.WriteString(formatWithin(change, detailPrefix))
+
+		return result.String()
 	default:
-		return "", fmt.Errorf("unknown change type %q at path %s", change.Type, change.Path)
+		return fmt.Sprintf("%s %s (%s)\n", modificationPrefix, name, summarizeSettings(change.Settings))
 	}
 }
 
-// getChangeTarget determines if a change affects a property or an array item.
-func getChangeTarget(change SchemaChange) ChangeTarget {
-	if isArrayPath(change.Path) {
-		return ArrayItem
+// changeName returns the path, and the types of its section that changed.
+func changeName(change param.Change) string {
+	name := change.Path
+	if name == "" {
+		name = "configuration file"
 	}
-	return Property
+
+	if len(change.Types) > 0 {
+		name += " for " + strings.Join(change.Types, ", ")
+	}
+
+	return name
 }
 
-// formatPropertyAddition formats the addition of a new configuration property.
-func formatPropertyAddition(change SchemaChange, verbose bool) string {
-	path := formatPath(change.Path)
+// formatNew formats what a new parameter accepts, or what is in a new section.
+func formatNew(change param.Change, prefix string) string {
+	if !change.Section {
+		return formatDetails(change.New, prefix)
+	}
 
-	if verbose {
-		icon := iconAddition
-		var result strings.Builder
-		fmt.Fprintf(&result, "  %s %s\n", icon, path)
-		if change.Value != nil {
-			result.WriteString(formatValueDetails(change.Value))
+	var result strings.Builder
+
+	if needs, ok := change.New[param.NeedsOneOf]; ok {
+		fmt.Fprintf(&result, "%s%s: %v\n", prefix, formatKeyName(param.NeedsOneOf), needs)
+	}
+
+	for _, name := range []string{param.Required, "enterpriseOnly"} {
+		if value, ok := change.New[name]; ok {
+			fmt.Fprintf(&result, "%s%s: %s\n", prefix, formatKeyName(name), formatValue(value))
 		}
-		return result.String()
 	}
 
-	prefix := additionPrefix
-	summary := getValueSummary(change.Value)
-	return fmt.Sprintf("%s %s %s\n", prefix, path, summary)
+	return result.String() + formatWithin(change, prefix)
 }
 
-// formatPropertyRemoval formats the removal of a configuration property.
-func formatPropertyRemoval(change SchemaChange, verbose bool) string {
-	path := formatPath(change.Path)
+// formatWithin formats the content of a new section.
+func formatWithin(change param.Change, prefix string) string {
+	var result strings.Builder
 
-	if verbose {
-		icon := iconRemoval
-		return fmt.Sprintf("  %s %s\n", icon, path)
+	for _, child := range change.Within {
+		name := strings.TrimPrefix(strings.TrimPrefix(changeName(child), change.Path), ".")
+		fmt.Fprintf(&result, "%s%s:\n%s", prefix, strings.TrimSpace(name), formatNew(child, prefix+"  "))
 	}
 
-	prefix := removalPrefix
-	return fmt.Sprintf("%s %s (removed)\n", prefix, path)
+	return result.String()
 }
 
-// formatPropertyModification formats the modification of a configuration property.
-func formatPropertyModification(change SchemaChange, verbose bool) string {
-	path := formatPath(change.Path)
+// formatSetting formats a change in what a parameter accepts.
+func formatSetting(setting param.Setting) string {
+	name := formatKeyName(setting.Name)
 
-	if verbose {
-		icon := iconModification
-		var result strings.Builder
-		fmt.Fprintf(&result, "  %s %s\n", icon, path)
-		result.WriteString(formatModificationDetails(change))
-		if change.Value != nil {
-			result.WriteString(formatValueDetails(change.Value))
+	switch {
+	case setting.Name == param.Rules:
+		// These are written for a program that validates.
+		return "The rules for which parameters are needed together changed"
+	case setting.Name == param.NeedsOneOf && setting.Old == nil:
+		return fmt.Sprintf("Now needs one of: %v", setting.New)
+	case setting.Name == param.NeedsOneOf && setting.New == nil:
+		return fmt.Sprintf("No longer needs one of: %v", setting.Old)
+	default:
+		return fmt.Sprintf("%s changed from: %s to: %s", name, settingText(setting.Old), settingText(setting.New))
+	}
+}
+
+func settingText(value any) string {
+	switch value {
+	case nil:
+		return notSetText
+	case "":
+		return `""`
+	default:
+		return formatSchemaValue(value)
+	}
+}
+
+// summarizeNew returns what a new parameter or section is, in one line.
+func summarizeNew(change param.Change) string {
+	if !change.Section {
+		return getValueSummary(change.New)
+	}
+
+	count := countParameters(change)
+	if count == 1 {
+		return "(section, 1 parameter)"
+	}
+
+	return fmt.Sprintf("(section, %d parameters)", count)
+}
+
+func countParameters(change param.Change) int {
+	if !change.Section {
+		return 1
+	}
+
+	var res int
+	for _, child := range change.Within {
+		res += countParameters(child)
+	}
+
+	return res
+}
+
+// summarizeSettings returns the changes of a parameter in one line.
+func summarizeSettings(settings []param.Setting) string {
+	res := make([]string, 0, len(settings))
+
+	for _, setting := range settings {
+		switch setting.Name {
+		case param.Rules, param.NeedsOneOf:
+			text := formatSetting(setting)
+			res = append(res, strings.ToLower(text[:1])+text[1:])
+		default:
+			res = append(res, fmt.Sprintf("%s: %s → %s", strings.ToLower(formatKeyName(setting.Name)),
+				formatCompactValue(settingText(setting.Old)), formatCompactValue(settingText(setting.New))))
 		}
-		return result.String()
 	}
 
-	prefix := modificationPrefix
-	oldVal := formatCompactValue(change.OldValue)
-	newVal := formatCompactValue(change.Value)
-	return fmt.Sprintf("%s %s (%s → %s)\n", prefix, path, oldVal, newVal)
+	return strings.Join(res, ", ")
 }
 
-// formatArrayItemAddition formats the addition of an array item.
-func formatArrayItemAddition(change SchemaChange, verbose bool) string {
-	path := formatPath(change.Path)
-
-	if verbose {
-		icon := iconAddition
-		var result strings.Builder
-		fmt.Fprintf(&result, "  %s %s\n", icon, path)
-
-		if itemMap, isMap := change.Value.(map[string]any); isMap {
-			result.WriteString("     → Array item:\n")
-			result.WriteString(formatValueDetails(itemMap))
-		} else {
-			fmt.Fprintf(&result, "     → Array item: %s\n", formatValue(change.Value))
-		}
-		return result.String()
-	}
-
-	prefix := additionPrefix
-	summary := getValueSummary(change.Value)
-	summaryContent := unwrapParentheses(summary)
-	return fmt.Sprintf("%s %s (array item: %s)\n", prefix, path, summaryContent)
-}
-
-// formatArrayItemRemoval formats the removal of an array item.
-func formatArrayItemRemoval(change SchemaChange, verbose bool) string {
-	path := formatPath(change.Path)
-
-	if verbose {
-		icon := iconRemoval
-		var result strings.Builder
-		fmt.Fprintf(&result, "  %s %s\n", icon, path)
-
-		if itemMap, isMap := change.Value.(map[string]any); isMap {
-			result.WriteString("     → Array item:\n")
-			result.WriteString(formatValueDetails(itemMap))
-		} else {
-			fmt.Fprintf(&result, "     → Array item: %s\n", formatValue(change.Value))
-		}
-		return result.String()
-	}
-
-	prefix := removalPrefix
-	summary := getValueSummary(change.Value)
-	summaryContent := unwrapParentheses(summary)
-	return fmt.Sprintf("%s %s (array item: %s)\n", prefix, path, summaryContent)
-}
-
-// formatArrayItemModification formats the modification of an array item.
-func formatArrayItemModification(change SchemaChange, verbose bool) string {
-	path := formatPath(change.Path)
-
-	if verbose {
-		icon := iconModification
-		var result strings.Builder
-		fmt.Fprintf(&result, "  %s %s\n", icon, path)
-
-		// For array modifications, show the full array values if available
-		if change.OldFullValue != nil && change.NewFullValue != nil {
-			fmt.Fprintf(&result, "     → Changed from: %s\n", formatValue(change.OldFullValue))
-			fmt.Fprintf(&result, "     → Changed to: %s\n", formatValue(change.NewFullValue))
-		} else {
-			result.WriteString(formatModificationDetails(change))
-		}
-		return result.String()
-	}
-
-	prefix := modificationPrefix
-	oldVal := formatCompactValue(change.OldFullValue)
-	newVal := formatCompactValue(change.NewFullValue)
-	if oldVal == "" {
-		oldVal = formatCompactValue(change.OldValue)
-	}
-	if newVal == "" {
-		newVal = formatCompactValue(change.Value)
-	}
-	return fmt.Sprintf("%s %s (%s → %s)\n", prefix, path, oldVal, newVal)
-}
-
-// formatModificationDetails formats the details of a modification change.
-func formatModificationDetails(change SchemaChange) string {
-	prefix := "     → "
-	if strings.Contains(change.Path, "minimum") || strings.Contains(change.Path, "maximum") {
-		if change.OldValue != nil && change.Value != nil {
-			return fmt.Sprintf("%sConfiguration limit changed from: %s to: %s\n", prefix,
-				formatValue(change.OldValue), formatValue(change.Value))
-		}
-		return fmt.Sprintf("%sConfiguration limit changed\n", prefix)
-	}
-
-	if change.OldValue != nil && change.Value != nil {
-		return fmt.Sprintf("%sChanged from: %s to: %s\n", prefix,
-			formatValue(change.OldValue), formatValue(change.Value))
-	}
-
-	return ""
-}
-
-// formatValueDetails formats detailed information about a value for verbose output.
-func formatValueDetails(value any) string {
-	propMap, ok := value.(map[string]any)
-	if !ok {
-		return ""
-	}
-
-	prefix := "     → "
+// formatDetails formats what a parameter accepts, a line for each setting.
+func formatDetails(propMap map[string]any, prefix string) string {
 	var result strings.Builder
 
 	// Get sorted keys for consistent output
@@ -637,7 +472,7 @@ func renderSectionBox(section string) {
 func renderAllChanges(changes SectionChanges, options DiffOptions) {
 	// Define change configurations
 	changeConfigs := []struct {
-		changes []SchemaChange
+		changes []param.Change
 		header  string
 	}{
 		{changes.Removals, removedConfigHeader},
@@ -660,12 +495,7 @@ func renderAllChanges(changes SectionChanges, options DiffOptions) {
 
 		// Format and render each change
 		for _, change := range config.changes {
-			formattedChange, err := formatChange(change, options.Verbose)
-			if err != nil {
-				renderErrorf("Error formatting change: %v\n", err)
-				continue
-			}
-			renderOutputf("%s", formattedChange)
+			renderOutputf("%s", formatChange(change, options.Verbose))
 		}
 	}
 }
@@ -811,6 +641,8 @@ func formatKeyName(key string) string {
 		return "Items"
 	case "dynamic":
 		return "Dynamic"
+	case param.NeedsOneOf:
+		return "Needs one of"
 	default:
 		// For actual configuration property names, return as-is
 		// DO NOT capitalize or modify them
@@ -838,6 +670,10 @@ func getValueSummary(val any) string {
 	addPropertiesInfo(valMap, &parts)
 	addItemsInfo(valMap, &parts)
 	addEnumInfo(valMap, &parts)
+
+	if valMap[param.Required] == true {
+		parts = append(parts, "required")
+	}
 
 	if len(parts) == 0 {
 		return "(object)"
@@ -1027,152 +863,8 @@ func formatArray(arr []any) string {
 }
 
 // ============================================================================
-// PATH UTILITIES - JSON Path Processing
-// ============================================================================
-
-// formatPath formats a JSON path into a more human-readable form.
-func formatPath(path string) string {
-	parts := strings.Split(path, "/")
-	result := make([]string, 0, len(parts)) // Pre-allocate with capacity
-
-	// Process each part
-	for i := 0; i < len(parts); i++ {
-		part := parts[i]
-
-		// Skip empty parts and schema markers
-		if part == "" || part == propertiesField || part == itemsField {
-			continue
-		}
-
-		// Handle array index notation
-		if i < len(parts)-1 && isNumeric(parts[i+1]) {
-			// It's an array index
-			result = append(result, part+"["+parts[i+1]+"]")
-			i++ // Skip the index part
-			continue
-		}
-
-		// Handle the special "-" index (append to array)
-		if part == "-" {
-			if len(result) > 0 {
-				lastIdx := len(result) - 1
-				result[lastIdx] += "[+]"
-			} else {
-				result = append(result, "array[+]")
-			}
-			continue
-		}
-
-		// Regular part
-		result = append(result, part)
-	}
-
-	return strings.Join(result, ".")
-}
-
-// isNumeric checks if a string is numeric.
-func isNumeric(s string) bool {
-	_, err := strconv.Atoi(s)
-	return err == nil
-}
-
-// getValueByJSONPath retrieves a value from a map[string]any using a JSON pointer path.
-func getValueByJSONPath(data map[string]any, path string) (any, bool) {
-	parts := strings.Split(path, "/")
-	current := any(data)
-
-	for _, part := range parts {
-		if part == "" {
-			continue
-		}
-
-		var ok bool
-		current, ok = processPathPart(current, part)
-		if !ok {
-			return nil, false
-		}
-	}
-	return current, true
-}
-
-// processPathPart processes a single part of the JSON path.
-func processPathPart(current any, part string) (any, bool) {
-	if isNumeric(part) {
-		return processArrayIndex(current, part)
-	}
-	return processMapKey(current, part)
-}
-
-// processArrayIndex handles array indexing for numeric parts.
-func processArrayIndex(current any, part string) (any, bool) {
-	arr, ok := current.([]any)
-	if !ok {
-		return nil, false
-	}
-
-	index, _ := strconv.Atoi(part)
-	if index < 0 || index >= len(arr) {
-		return nil, false
-	}
-
-	return arr[index], true
-}
-
-// processMapKey handles map key access.
-func processMapKey(current any, part string) (any, bool) {
-	m, ok := current.(map[string]any)
-	if !ok {
-		return nil, false
-	}
-
-	val, exists := m[part]
-	return val, exists
-}
-
-// isArrayIndex checks if a path points to an array index.
-func isArrayIndex(path string) bool {
-	parts := strings.Split(path, "/")
-	if len(parts) == 0 {
-		return false
-	}
-	// Check if the last part is numeric (an array index)
-	lastPart := parts[len(parts)-1]
-	return lastPart != "" && isNumeric(lastPart)
-}
-
-// isArrayPath checks if a path represents an array field (including array additions with "-").
-func isArrayPath(path string) bool {
-	parts := strings.Split(path, "/")
-	if len(parts) == 0 {
-		return false
-	}
-	// Check if the last part is "-" (array addition) or if it's a numeric index
-	lastPart := parts[len(parts)-1]
-	return lastPart == "-" || (lastPart != "" && isNumeric(lastPart))
-}
-
-// getParentPath returns the parent path of a given JSON path.
-func getParentPath(path string) string {
-	parts := strings.Split(path, "/")
-	if len(parts) <= 1 {
-		return ""
-	}
-	// Remove the last part (the array index)
-	return strings.Join(parts[:len(parts)-1], "/")
-}
-
-// ============================================================================
 // GENERAL UTILITIES - Miscellaneous Helpers
 // ============================================================================
-
-// unwrapParentheses removes leading '(' and trailing ')' from a string if both are present.
-func unwrapParentheses(s string) string {
-	// Check length before accessing indices to prevent panic
-	if len(s) >= 2 && s[0] == '(' && s[len(s)-1] == ')' {
-		return s[1 : len(s)-1]
-	}
-	return s
-}
 
 // calculateBoxPadding calculates left and right padding for centering text in a box.
 // Returns (leftPadding, rightPadding) ensuring both are non-negative.

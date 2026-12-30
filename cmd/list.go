@@ -1,3 +1,6 @@
+// Copyright 2025 Aerospike
+// SPDX-License-Identifier: Apache-2.0
+
 package cmd
 
 import (
@@ -13,10 +16,11 @@ import (
 func newListCmd() *cobra.Command {
 	res := &cobra.Command{
 		Use:   "list",
-		Short: "List the available Aerospike server versions.",
-		Long:  `List is used to list the available Aerospike server versions.`,
+		Short: "List the available Aerospike server versions, or configuration parameters.",
+		Long:  `List is used to list the available Aerospike server versions, or configuration parameters and where they belong.`,
 		Example: `  asconfig list versions
-  asconfig list versions --verbose`,
+  asconfig list versions --verbose
+  asconfig list parameters sindex-builder-threads --verbose`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return runListCommand(cmd)
 		},
@@ -24,6 +28,7 @@ func newListCmd() *cobra.Command {
 
 	res.Version = VERSION
 	res.AddCommand(newListVersionsCmd())
+	res.AddCommand(newListParametersCmd())
 	return res
 }
 

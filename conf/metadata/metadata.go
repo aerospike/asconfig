@@ -1,3 +1,6 @@
+// Copyright 2023 Aerospike
+// SPDX-License-Identifier: Apache-2.0
+
 package metadata
 
 import (
@@ -15,7 +18,9 @@ const commentChar = "#"
 // other data
 // matches
 // # a: b.
-var findComments = regexp.MustCompile(commentChar + `(?m)\s*(.+):\s*(.+)\s*$`)
+// A name and its value are on the same line, so that the text of a line without them
+// isn't part of the next one.
+var findComments = regexp.MustCompile(commentChar + `(?m)[ \t]*(.+):[ \t]*(.+)\s*$`)
 
 func Unmarshal(src []byte, dst map[string]string) error {
 	matches := findComments.FindAllSubmatch(src, -1)

@@ -1,3 +1,6 @@
+// Copyright 2023 Aerospike
+// SPDX-License-Identifier: Apache-2.0
+
 package cmd
 
 import (
@@ -151,7 +154,8 @@ func processConfigConversion(
 
 	// validate
 	if !force {
-		verrs, errValidate := conf.NewConfigValidator(asconfig, mgmtLibLogger, asVersion).Validate()
+		validator := conf.NewConfigValidator(asconfig, mgmtLibLogger, asVersion).WithFormat(srcFormat)
+		verrs, errValidate := validator.Validate()
 
 		// First handle validation process errors
 		if errValidate != nil {

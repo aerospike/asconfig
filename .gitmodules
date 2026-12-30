@@ -1,4 +1,6 @@
 [submodule "schemas"]
 	path = schema/schemas
-	url = https://github.com/aerospike/schemas # Tools build fails if ssh is used
+	# Tools build fails if ssh is used. Keep this comment on its own line: Dependabot
+	# reads one after the URL as part of it
+	url = https://github.com/aerospike/schemas
 	ignore = dirty

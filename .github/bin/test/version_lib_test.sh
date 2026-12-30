@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Copyright 2026 Aerospike
+# SPDX-License-Identifier: Apache-2.0
+#
 # Unit tests for version_lib.sh -- the assertions the post-install smoke tests
 # are built from. They run against strings, not an installed binary, so they need
 # no package, no bats and no Go: `bash .github/bin/test/version_lib_test.sh`.

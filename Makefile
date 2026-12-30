@@ -1,3 +1,6 @@
+# Copyright 2023 Aerospike
+# SPDX-License-Identifier: Apache-2.0
+#
 # Variables required for this Makefile
 ROOT_DIR = $(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
 # The one string the binary is stamped from and the packages are named from, so
@@ -7,7 +10,13 @@ ROOT_DIR = $(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
 # the package names. Embedded whole, because SetupRoot splits it: 0.21.4-rc1
 # reports "Version 0.21.4 / Build rc1". Unset (local build): git describe.
 VERSION ?= $(shell git describe --tags --always --abbrev=9)
-GO_ENV_VARS =
+# The Go Cryptographic Module every build links: v1.0.0, CMVP certificate #5247.
+# It has to be a version with a certificate, not one still in validation. FIPS
+# 140-3 mode stays off by default (see the go:debug line in main.go), and turns on
+# only on a Linux host in FIPS mode. `:=`, so that a GOFIPS140 in the environment
+# doesn't change it. build_package.sh and test_execute.bats read it from here.
+GOFIPS140 := v1.0.0
+GO_ENV_VARS = GOFIPS140=$(GOFIPS140)
 INSTALL_DIR = /usr/local/bin
 TESTDATA_DIR = $(ROOT_DIR)/testdata
 COVERAGE_DIR = $(TESTDATA_DIR)/coverage
@@ -18,7 +27,7 @@ BUILD_DIR = $(ROOT_DIR)/bin
 ACONFIG_BIN = $(BUILD_DIR)/$(ASCONFIG)
 
 ifdef GOOS
-GO_ENV_VARS = GOOS=$(GOOS)
+GO_ENV_VARS += GOOS=$(GOOS)
 endif
 
 ifdef GOARCH
@@ -36,6 +45,10 @@ $(ACONFIG_BIN): $(SOURCES)
 	@test -n '$(VERSION)' \
 		|| { echo "ERROR: VERSION is empty -- \`git describe\` failed. Pass VERSION=<version> explicitly, or set \`git config --global --add safe.directory $(ROOT_DIR)\`" >&2; exit 1; }
 	$(GO_ENV_VARS) go build -ldflags="-X 'github.com/aerospike/asconfig/cmd.VERSION=$(VERSION)'" -o $(ACONFIG_BIN) .
+
+.PHONY: print-gofips140
+print-gofips140:
+	@echo $(GOFIPS140)
 
 # Clean up
 .PHONY: clean
@@ -77,6 +90,17 @@ osx-pkg:
 	$(MAKE) $(ACONFIG_BIN)
 	$(MAKE) -C $(ROOT_DIR)/pkg/ $@
 
+# Where the configuration reference of the documentation is in its repository.
+DOCS_REPO ?= ../aerospike-websites
+PARAM_DOCS_DIR = $(DOCS_REPO)/apps/doc/reference/database/reference/config/contexts
+
+# Updates the parameters' summaries and links, for 'asconfig list parameters'. Run
+# it for each release, with the documentation's main branch checked out.
+.PHONY: param-docs
+param-docs:
+	@test -d '$(PARAM_DOCS_DIR)' || { echo "ERROR: $(PARAM_DOCS_DIR) not found. Pass DOCS_REPO=<path to aerospike-websites>" >&2; exit 1; }
+	go run ./param/gendocs -source '$(PARAM_DOCS_DIR)' -output param/docs.json
+
 .PHONY: help
 help:
 	@echo "Available targets:"
@@ -89,6 +113,7 @@ help:
 	@echo "  integration            Run integration tests"
 	@echo "  coverage               Generate coverage report"
 	@echo "  view-coverage          View coverage report in browser"
+	@echo "  param-docs             Update the parameters' documentation (DOCS_REPO=<path to aerospike-websites>)"
 	@echo "  clean                  Clean build artifacts"
 	@echo "  install                Install asconfig to $(INSTALL_DIR)"
 	@echo "  uninstall              Remove asconfig from $(INSTALL_DIR)"

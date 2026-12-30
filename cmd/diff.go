@@ -1,11 +1,14 @@
+// Copyright 2023 Aerospike
+// SPDX-License-Identifier: Apache-2.0
+
 package cmd
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 
@@ -16,8 +19,7 @@ import (
 	"github.com/aerospike/tools-common-go/flags"
 	"github.com/spf13/cobra"
 
-	"github.com/aerospike/asconfig/conf"
-	"github.com/aerospike/asconfig/schema"
+	"github.com/aerospike/asconfig/param"
 )
 
 const (
@@ -102,6 +104,10 @@ func newDiffServerCmd() *cobra.Command {
 		Long: `BETA: Diff is used to compare a local configuration file against the configuration of a running Aerospike server. 
 				This is useful for spotting drift between expected and actual Aerospike server configurations.
 				In this mode, only one config file path is required as an argument.
+
+				A setting that the file leaves out is compared with its default. A few have no default, since the server
+				chooses their value at startup, such as service-threads. If the file leaves those out, they are logged,
+				and don't count as differences.
 				Note: The configuration file can be in yaml or conf format.`,
 		Example: `Diff a local .conf file against a running server
   				asconfig diff server -h 127.0.0.1:3000 aerospike.conf`,
@@ -140,6 +146,7 @@ func newDiffVersionsCmd() *cobra.Command {
 		Long: `Compare configuration schemas between two Aerospike server versions to understand
 			what changes when upgrading or downgrading. This command shows which configuration 
 			parameters are added, removed, or modified between versions in a detailed, human-readable format.
+			A section that is added or removed as a whole counts as one change.
 
 			By default, detailed information is shown including property types, defaults, and descriptions.
 			Use --compact to show only configuration names for a minimal view.
@@ -310,9 +317,9 @@ func diffAgainstServer(
 	// Generate server config using existing generate functionality
 	asCommonConfig := asFlags.NewAerospikeConfig()
 
-	asPolicy, err := asCommonConfig.NewClientPolicy()
+	asPolicy, err := newClientPolicy(asCommonConfig)
 	if err != nil {
-		return fmt.Errorf("%w: %w", errUnableToCreateClientPolicy, err)
+		return err
 	}
 
 	logger.Debugf("Retrieving Aerospike configuration from server")
@@ -324,39 +331,19 @@ func diffAgainstServer(
 
 	asinfo := info.NewAsInfo(mgmtLibLogger, asHosts[0], asPolicy)
 
-	generatedConf, err := asConf.GenerateConf(mgmtLibLogger, asinfo, true)
+	srv, err := readServer(asinfo, asHosts[0].Name, localFormat)
 	if err != nil {
-		return fmt.Errorf("%w: %w", errUnableToGenerateConfigFromServer, err)
+		return err
 	}
 
-	// Convert server config to the same format as local file to ensure same parsing path
-	serverConfHandler, err := asConf.NewMapAsConfig(mgmtLibLogger, generatedConf.Conf)
-	if err != nil {
-		return fmt.Errorf("%w: %w", errUnableToParseGeneratedServerConf, err)
+	diffs, chosen := diffWithServer(*localConf.GetFlatMap(), srv)
+
+	if len(chosen) > 0 {
+		logger.Infof(
+			"Not compared, since the file leaves them for the server to choose: %s",
+			strings.Join(chosen, ", "),
+		)
 	}
-
-	// Marshal server config to bytes in the same format as local file
-	serverConfigMarshaller := conf.NewConfigMarshaller(serverConfHandler, localFormat)
-
-	serverConfigBytes, err := serverConfigMarshaller.MarshalText()
-	if err != nil {
-		return fmt.Errorf("%w: %w", errUnableToMarshalServerConfig, err)
-	}
-
-	// Parse server config bytes using the same path as local file
-	serverConf, err := asConf.NewASConfigFromBytes(mgmtLibLogger, serverConfigBytes, localFormat)
-	if err != nil {
-		return fmt.Errorf("%w: %w", errUnableToParseServerConfigBytes, err)
-	}
-
-	// Get flattened config maps - now both should have the same data types
-	localMap := localConf.GetFlatMap()
-	serverMap := serverConf.GetFlatMap()
-
-	diffs := diffFlatMaps(
-		*localMap,
-		*serverMap,
-	)
 
 	if len(diffs) > 0 {
 		fmt.Fprintf(
@@ -410,28 +397,24 @@ func runVersionsDiff(cmd *cobra.Command, args []string) error {
 
 	logger.Debugf("Comparing schema from version %s to version %s", version1, version2)
 
-	// Load schemas
-	schemaMap, err := schema.NewSchemaMap()
+	schemas, err := param.NewSchemas()
 	if err != nil {
-		return fmt.Errorf("failed to load schema map: %w", err)
+		return err
 	}
 
-	schema1, exists := schemaMap[version1]
-	if !exists {
-		return errors.Join(errInvalidSchemaVersion, fmt.Errorf("schema for version %s not found", version1))
-	}
+	var catalogs []*param.Catalog
 
-	schema2, exists := schemaMap[version2]
-	if !exists {
-		return errors.Join(errInvalidSchemaVersion, fmt.Errorf("schema for version %s not found", version2))
-	}
+	for _, version := range []string{version1, version2} {
+		if !slices.Contains(schemas.Versions(), version) {
+			return errors.Join(errInvalidSchemaVersion, fmt.Errorf("schema for version %s not found", version))
+		}
 
-	var schemaLower, schemaUpper map[string]any
-	if unmarshalErr := json.Unmarshal([]byte(schema1), &schemaLower); unmarshalErr != nil {
-		return fmt.Errorf("failed to parse schema for version %s: %w", version1, unmarshalErr)
-	}
-	if unmarshalErr := json.Unmarshal([]byte(schema2), &schemaUpper); unmarshalErr != nil {
-		return fmt.Errorf("failed to parse schema for version %s: %w", version2, unmarshalErr)
+		catalog, catalogErr := schemas.Catalog(version)
+		if catalogErr != nil {
+			return fmt.Errorf("failed to parse schema for version %s: %w", version, catalogErr)
+		}
+
+		catalogs = append(catalogs, catalog)
 	}
 
 	// Get flags - verbose is now the default, compact is the exception
@@ -447,11 +430,7 @@ func runVersionsDiff(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	// Compare the two JSON files
-	summary, err := compareSchemas(schemaLower, schemaUpper, version1, version2)
-	if err != nil {
-		return fmt.Errorf("failed to compare schemas: %w", err)
-	}
+	summary := compareVersions(catalogs[0], catalogs[1])
 
 	// Validate filter sections if provided
 	if len(filterSections) > 0 {
