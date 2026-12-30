@@ -154,34 +154,50 @@ func offset(line string, node *yaml.Node) int {
 func valueEnd(line string, start int, node *yaml.Node) (int, bool) {
 	const plainStyle = 0
 
-	rest := line[start:]
+	rest, end, ok := line[start:], 0, false
 
-	switch node.Style { //nolint:exhaustive // The others can't be changed.
-	case plainStyle:
-		return start + len(node.Value), strings.HasPrefix(rest, node.Value)
-	case yaml.DoubleQuotedStyle:
-		for i := 1; i < len(rest); i++ {
-			switch rest[i] {
-			case '\\':
-				i++
-			case '"':
-				return start + i + 1, true
-			}
-		}
-	case yaml.SingleQuotedStyle:
-		for i := 1; i < len(rest); i++ {
-			if rest[i] != '\'' {
-				continue
-			}
+	if node.Style == plainStyle {
+		end, ok = len(node.Value), strings.HasPrefix(rest, node.Value)
+	}
 
-			// Two of them are one in the value.
-			if !strings.HasPrefix(rest[i:], "''") {
-				return start + i + 1, true
-			}
+	if node.Style == yaml.DoubleQuotedStyle {
+		end, ok = doubleQuotedEnd(rest)
+	}
 
+	if node.Style == yaml.SingleQuotedStyle {
+		end, ok = singleQuotedEnd(rest)
+	}
+
+	return start + end, ok
+}
+
+// doubleQuotedEnd returns where the value that text starts with ends.
+func doubleQuotedEnd(text string) (int, bool) {
+	for i := 1; i < len(text); i++ {
+		switch text[i] {
+		case '\\':
 			i++
+		case '"':
+			return i + 1, true
 		}
-	default:
+	}
+
+	return 0, false
+}
+
+// singleQuotedEnd returns where the value that text starts with ends.
+func singleQuotedEnd(text string) (int, bool) {
+	for i := 1; i < len(text); i++ {
+		if text[i] != '\'' {
+			continue
+		}
+
+		// Two of them are one in the value.
+		if !strings.HasPrefix(text[i:], "''") {
+			return i + 1, true
+		}
+
+		i++
 	}
 
 	return 0, false
